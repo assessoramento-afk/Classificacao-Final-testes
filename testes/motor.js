@@ -160,7 +160,7 @@
   function agruparHTML(p) {
     var v = p.vagas || 6;
     return '<div class="tm-prat"><h4><span>🗄️ Prateleira</span><span class="tm-rest"></span></h4><div class="tm-chips"></div></div><div class="tm-setores">' +
-      (p.grupos || []).map(function (g, gi) { return '<div class="tm-setor" data-g="' + gi + '" style="--c:' + esc(g.cor || '#8a8486') + '"><header>' + esc(g.nome).replace(/ \(/, '<br><small>(').replace(/\)$/, ')</small>') + '</header><div class="tm-slots">' +
+      (p.grupos || []).map(function (g, gi) { return '<div class="tm-setor" data-g="' + gi + '" style="--c:' + esc(g.cor || '#8a8486') + '"><header>' + esc(g.nome) + '</header><div class="tm-slots">' +
         Array.apply(null, { length: v }).map(function (x, k) { return '<div class="tm-slot" data-item="' + gi + '-' + k + '" data-g="' + gi + '" data-k="' + k + '"><i>' + (k + 1) + '</i><span></span></div>'; }).join('') + '</div></div>'; }).join('') + '</div>';
   }
 
