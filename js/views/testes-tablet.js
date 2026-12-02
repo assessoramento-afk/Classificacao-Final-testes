@@ -725,6 +725,15 @@
     var filtroTb = 'todos'; try { filtroTb = localStorage.getItem('cf_tb_filtro') || 'todos'; } catch (e) {}
     function verMenor(a, b) { a = String(a || '0').split('.').map(Number); b = String(b || '0').split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); } return false; }
     function appAntigo(x) { var atual = (window.CF_CONFIG || {}).versaoAppTablet; return x.ativo && atual && x.versao_app && verMenor(x.versao_app, atual); }
+    var IC3 = { imei: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/>', serie: '<path d="M4 7h16M4 12h16M4 17h10"/>', email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>' };
+    function li3(i, rot, v, mail) { return '<li><svg viewBox="0 0 24 24">' + IC3[i] + '</svg><div><em>' + rot + '</em><b' + (mail ? ' class="mail"' : '') + '>' + esc(v) + '</b></div></li>'; }
+    var qrCache = {};
+    function qrMini(id) {   // o mesmo QR da etiqueta (abre o app neste tablet)
+      if (qrCache[id]) return qrCache[id];
+      if (typeof window.qrcode !== 'function') return '';
+      var base = location.href.replace(/#.*$/, '').replace(/[^/]*$/, ''), q = window.qrcode(0, 'M'); q.addData(base + 'testes/?t=' + id); q.make();
+      return (qrCache[id] = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }));
+    }
     function modeloLegivel(x) {
       var m = String(x.modelo || ''), sys = String(x.sistema || '');
       if (!/mozilla|applewebkit/i.test(m)) return m || 'modelo não informado';
@@ -749,16 +758,16 @@
       try { if (ps.length) (await q(sb.from('participacoes').select('id, jovens(nome)').in('id', ps))).forEach(function (r) { nomesUso[r.id] = (r.jovens || {}).nome || ''; }); } catch (e) {}
       try { if (ts.length) (await q(sb.from('testes').select('id, nome').in('id', ts))).forEach(function (r) { testesUso[r.id] = r.nome; }); } catch (e) {}
     }
-    function grupo(x) { var s = situacao(x)[0]; return s === 'Pronto' ? 'prontos' : s === 'Desativado' ? 'desativados' : s === 'Desatualizado' ? 'desatualizados' : 'pendentes'; }
+    function grupo(x) { var s = situacao(x)[0]; return s === 'Pronto' ? 'prontos' : s === 'Desativado' ? 'desativados' : s === 'Desatualizado' ? 'desatualizados' : s === 'Aguardando ligar' ? 'aguardando' : 'pendentes'; }
     function quando(d) { if (!d) return '—'; var t = new Date(d), h = new Date(); var ontem = new Date(h); ontem.setDate(h.getDate() - 1);
       var hm = t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       return t.toDateString() === h.toDateString() ? 'hoje ' + hm : t.toDateString() === ontem.toDateString() ? 'ontem ' + hm : t.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + hm; }
     function desenhar() {
       var box = area.querySelector('#tb-lista');
-      var cont = { todos: lista.length, prontos: 0, pendentes: 0, desatualizados: 0, desativados: 0 }; lista.forEach(function (x) { cont[grupo(x)]++; });
+      var cont = { todos: lista.length, prontos: 0, aguardando: 0, pendentes: 0, desatualizados: 0, desativados: 0 }; lista.forEach(function (x) { cont[grupo(x)]++; });
       contaAba('lista', lista.length);
       var kp = area.querySelector('#tb-kp'), nPed = +(kp.getAttribute('data-ped') || 0);
-      kp.innerHTML = [['prontos', 'prontos', '#3FA66B'], ['pendentes', 'com envio pendente', '#e0a100'], ['desatualizados', 'desatualizados', '#D9534F'], ['desativados', 'desativados', '#8a8486']].map(function (k) {
+      kp.innerHTML = [['prontos', 'prontos', '#3FA66B'], ['aguardando', 'aguardando ligar', '#e0a100'], ['pendentes', 'com envio pendente', '#ee7330'], ['desatualizados', 'desatualizados', '#D9534F'], ['desativados', 'desativados', '#8a8486']].map(function (k) {
         return '<button type="button" class="tb-k" data-kf="' + k[0] + '" style="--c:' + k[2] + '"><b>' + cont[k[0]] + '</b><span>' + k[1] + '</span></button>'; }).join('') +
         '<button type="button" class="tb-k" data-kped="1" style="--c:#ee7330"><b>' + nPed + '</b><span>pedidos aguardando</span></button>' +
         (lista.filter(appAntigo).length ? '<div class="tb-k tb-k-app" style="--c:#8b6fd6"><b>' + lista.filter(appAntigo).length + '</b><span>com app desatualizado · v' + esc(window.CF_CONFIG.versaoAppTablet) + ' é a atual</span></div>' : '');
@@ -767,7 +776,7 @@
       if (!lista.length) { box.innerHTML = '<section class="card bloco"><p class="dica">Nenhum tablet cadastrado ainda. Use "Ler QR do tablet" (o tablet mostra o QR ao abrir o app) ou "Cadastrar com código".</p></section>'; return; }
       var bus = ui.normalizar(buscaTb || '');
       var vis = lista.filter(function (x) { return (filtroTb === 'todos' || grupo(x) === filtroTb) && (!bus || ui.normalizar([x.nome, x.etiqueta, x.imei, x.numero_serie, x.email_conta, x.modelo].join(' ')).indexOf(bus) >= 0); });
-      var NF = [['todos', 'Todos'], ['prontos', 'Prontos'], ['pendentes', 'Pendentes'], ['desatualizados', 'Desatualizados'], ['desativados', 'Desativados']];
+      var NF = [['todos', 'Todos'], ['prontos', 'Prontos'], ['aguardando', 'Aguardando ligar'], ['pendentes', 'Envio pendente'], ['desatualizados', 'Desatualizados'], ['desativados', 'Desativados']];
       box.innerHTML = '<div class="pt-filtros tb-fl"><input class="entrada" type="search" id="tb-busca" placeholder="Buscar por nome, IMEI, série ou e-mail" value="' + esc(buscaTb || '') + '">' +
         NF.map(function (f) { return '<button type="button" class="pt-chip' + (filtroTb === f[0] ? ' on' : '') + '" data-tbf="' + f[0] + '">' + f[1] + ' <span class="pt-n">' + cont[f[0]] + '</span></button>'; }).join('') + '</div>' +
         (vis.length ? '<div class="tb-gr2">' + vis.map(function (x) {
@@ -776,11 +785,15 @@
           var faixa = u.tipo === 'uso' ? '<div class="tb-uso"><span class="tb-av">' + esc(iniciais(u.nome)) + '</span><div><b>' + esc(u.nome) + '</b><small>' + esc(u.linha) + '</small></div>' + (u.fim ? '<em data-fim="' + esc(u.fim) + '">' + falta(u.fim) + '</em>' : '') + '</div>'
             : u.tipo === 'sinal' ? '<div class="tb-sinal">⚠ ' + (u.nome ? '<b>' + esc(u.nome) + '</b> · ' : '') + esc(u.linha) + '</div>'
             : (x.ativo && x.ligado_em && s[0] === 'Pronto') ? (x.estado ? '<div class="tb-livre">✓ Aguardando um crachá</div>' : '<div class="tb-sinal">Ainda sem informação de uso · abra o app (v1.11 ou mais nova) para atualizar</div>') : '';
-          var velho = appAntigo(x);
-          return '<article class="tb-c2" style="--c:' + cor + '"><div class="tb-top"><span class="tb-sel"><small>TABLET</small>' + esc(num) + '</span><div class="tb-mod"><b>' + esc(modeloLegivel(x)) + '</b></div><span class="tb-pill">● ' + esc(chip) + '</span></div>' + faixa +
-            '<div class="tb-bl"><div class="tb-t"><small>ÚLTIMA CONEXÃO</small><b>' + quando(x.ultima_conexao) + '</b></div><div class="tb-t' + (velho ? ' tb-velho' : '') + '"><small>APP</small><b>' + (x.versao_app ? (velho ? '↑ v' : 'v') + esc(x.versao_app) + (velho ? ' · atualizar' : '') : '—') + '</b></div>' +
-            (x.imei ? '<div class="tb-t"><small>IMEI</small><b>' + esc(x.imei) + '</b></div>' : '') + (x.email_conta ? '<div class="tb-t"><small>CONTA</small><b>' + esc(x.email_conta) + '</b></div>' : '') + '</div>' +
-            '<div class="tb-ft"><button type="button" data-ed="' + x.id + '">Editar</button><button type="button" data-cod="' + x.id + '">Novo código</button><button type="button" class="tb-mais" data-mais="' + x.id + '" aria-label="Mais opções de ' + esc(x.nome) + '">⋯</button></div></article>';
+          var velho = appAntigo(x), aguard = x.ativo && !x.ligado_em;
+          var dica = aguard ? 'ler a etiqueta no tablet para ligar' : (!u.tipo && x.ativo && x.ligado_em && s[0] === 'Pronto' && x.estado ? 'aguardando um crachá' : '');
+          if (faixa.indexOf('tb-livre') >= 0) faixa = '';
+          return '<article class="tb-c3" style="--c:' + cor + '"><div class="tb3-cab"><img src="assets/img/gol_dark.png" alt=""><div class="tb3-t"><b>' + esc(modeloLegivel(x).replace(/^Samsung\s+/i, '')) + '</b><small>Patrimônio · Kolping Estadual SP</small></div><span class="tb3-selo"><small>TABLET</small><i>' + esc(num) + '</i></span></div>' +
+            '<div class="tb3-st"><span class="tb3-pill">● ' + esc(chip) + '</span>' + (dica ? '<span class="tb3-dica">' + dica + '</span>' : '') + '</div>' + faixa +
+            '<div class="tb3-cor"><ul>' + (x.imei ? li3('imei', 'IMEI', x.imei) : '') + (x.numero_serie ? li3('serie', 'Nº DE SÉRIE', x.numero_serie) : '') + (x.email_conta ? li3('email', 'CONTA DO APARELHO', x.email_conta, true) : '') +
+              (!x.imei && !x.numero_serie && !x.email_conta ? '<li class="tb3-vazio">IMEI, série e conta não informados · use Editar</li>' : '') + '</ul><span class="tb3-qr" title="QR da etiqueta: abre o app neste tablet">' + qrMini(x.id) + '</span></div>' +
+            '<div class="tb-bl tb3-bl"><div class="tb-t"><small>ÚLTIMA CONEXÃO</small><b>' + (x.ultima_conexao ? quando(x.ultima_conexao) : '—') + '</b></div><div class="tb-t' + (velho ? ' tb-velho' : '') + '"><small>APP</small><b>' + (x.versao_app ? (velho ? '↑ v' : 'v') + esc(x.versao_app) + (velho ? ' · atualizar' : '') : '—') + '</b></div></div>' +
+            '<div class="tb-ft tb3-ft"><button type="button" data-ed="' + x.id + '">Editar</button><button type="button" data-cod="' + x.id + '">' + (aguard ? 'Ligar com código' : 'Novo código') + '</button><button type="button" class="tb-mais" data-mais="' + x.id + '" aria-label="Mais opções de ' + esc(x.nome) + '">⋯</button></div></article>';
         }).join('') + '</div>' : '<p class="dica">Nenhum tablet nesse filtro ou busca.</p>');
       box.querySelectorAll('[data-tbf]').forEach(function (b) { b.addEventListener('click', function () { filtroTb = b.getAttribute('data-tbf'); try { localStorage.setItem('cf_tb_filtro', filtroTb); } catch (e) {} desenhar(); }); });
       box.querySelectorAll('[data-cod]').forEach(function (b) { b.addEventListener('click', async function () { try { mostrarCodigo(await q(sb.rpc('tablet_novo_codigo', { p_tablet: b.getAttribute('data-cod') }))); carregar(); } catch (e) { erro(e); } }); });
