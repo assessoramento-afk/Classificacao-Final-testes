@@ -547,28 +547,40 @@
     }
     async function abrirPedido(codigo) {
       codigo = String(codigo || '').toUpperCase().replace(/^GOLT-PEDIDO:/, '').replace(/[^A-Z0-9]/g, '');
-      var p = null; try { p = (await q(sb.from('tablet_pedidos').select('id,codigo,aparelho,sistema,navegador,situacao,criado_em').eq('codigo', codigo)))[0]; } catch (e) {}
+      var p = null; try { p = (await q(sb.from('tablet_pedidos').select('*').eq('codigo', codigo)))[0]; } catch (e) {}
       if (!p) { ui.toast('Pedido não encontrado. Confira o QR Code do tablet.', 'erro'); return; }
       if (p.situacao !== 'pendente') { ui.toast('Este pedido já foi ' + p.situacao + '.', 'erro'); return; }
-      var prox = 'TABLET ' + ('0' + (lista.length + 1)).slice(-2);
+      var prox = 'TABLET ' + ('0' + (lista.length + 1)).slice(-2), alvo = p.alvo_tablet ? lista.filter(function (x) { return x.id === p.alvo_tablet; })[0] || { nome: 'tablet da etiqueta' } : null;
       ui.janela({ titulo: '📱 Pedido de liberação de tablet', largura: 480,
         corpo: '<div class="et-res"><div><span>Pedido</span><p><b>' + esc(p.codigo.slice(0, 3) + '-' + p.codigo.slice(3)) + '</b></p></div><div><span>Aparelho</span><p>' + esc(p.aparelho || '—') + (p.sistema ? ' · ' + esc(p.sistema) : '') + '</p></div><div><span>Navegador</span><p>' + esc(p.navegador || '—') + '</p></div><div><span>Pedido feito</span><p>' + new Date(p.criado_em).toLocaleString('pt-BR') + '</p></div></div>' +
-          '<label class="campo" style="margin-top:12px"><span>Nome do tablet</span><input class="entrada" id="pd-nome" value="' + esc(prox) + '"></label><label class="campo"><span>Etiqueta</span><input class="entrada" id="pd-et" value="' + esc(prox.replace(/\D/g, '')) + '"></label>' + camposId(null) +
+          (alvo ? '<div class="et-alvo">🏷 Pedido feito pela <b>etiqueta</b> do <b>' + esc(alvo.nome) + '</b>. Ao liberar, este aparelho passa a ser o ' + esc(alvo.nome) + ' e o aparelho anterior deixa de funcionar.</div><input type="hidden" id="pd-nome" value="' + esc(alvo.nome) + '"><input type="hidden" id="pd-et" value="' + esc(alvo.etiqueta || '') + '">' :
+          '<label class="campo" style="margin-top:12px"><span>Nome do tablet</span><input class="entrada" id="pd-nome" value="' + esc(prox) + '"></label><label class="campo"><span>Etiqueta</span><input class="entrada" id="pd-et" value="' + esc(prox.replace(/\D/g, '')) + '"></label>' + camposId(null)) +
           '<p class="dica">Fica registrado: quem decidiu, quando, aparelho e navegador.</p>',
         botoes: [{ texto: 'Rejeitar', aoClicar: async function () { try { var r = await sb.rpc('tablet_pedido_decidir', { p_codigo: p.codigo, p_liberar: false }); if (r.error) throw r.error; ui.toast('Pedido rejeitado.', 'ok'); carregar(); pedidos(); historico(); if (window.CF.avisoPedidos) window.CF.avisoPedidos(); return true; } catch (e) { ui.toast(api.traduzErro(e), 'erro'); return false; } } },
           { texto: 'Liberar tablet', principal: true, aoClicar: async function (f) {
             try { var r = await sb.rpc('tablet_pedido_decidir', { p_codigo: p.codigo, p_liberar: true, p_nome: f.querySelector('#pd-nome').value, p_etiqueta: f.querySelector('#pd-et').value.replace(/[^0-9A-Za-z]/g, '').toUpperCase(), p_imei: lerId(f).imei, p_serie: lerId(f).serie, p_email: lerId(f).email }); if (r.error) throw r.error;
               ui.toast('Tablet liberado. Ele entra sozinho em alguns segundos.', 'ok'); carregar(); pedidos(); historico(); if (window.CF.avisoPedidos) window.CF.avisoPedidos(); return true; } catch (e) { ui.toast(api.traduzErro(e), 'erro'); return false; } } }] });
     }
+    function abrirCartao(id) {
+      var x = lista.filter(function (t) { return t.id === id; })[0];
+      if (!x) { ui.toast('Esta etiqueta é de um tablet que não está mais cadastrado.', 'erro'); return; }
+      filtroTb = 'todos'; buscaTb = x.nome; irAba('lista'); desenhar();
+      setTimeout(function () { var c = area.querySelector('[data-ed="' + id + '"]'); c = c && c.closest('article'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('tb-destaque'); setTimeout(function () { c.classList.remove('tb-destaque'); }, 2500); } }, 60);
+      ui.toast(x.nome + ' · ' + (x.ativo ? (x.ligado_em ? 'ligado' : 'aguardando ligar') : 'desativado'), 'ok');
+    }
     function lerQR() {
       var ativo = true, stream = null;
-      var j = ui.janela({ titulo: 'Ler QR do tablet', largura: 520, corpo: '<p class="dica" style="margin:0 0 8px">Aponte a câmera para o QR Code que aparece na tela "Ligar este tablet".</p><video id="qv" playsinline muted style="width:100%;border-radius:14px;background:#000"></video><canvas id="qc" style="display:none"></canvas>' +
+      var j = ui.janela({ titulo: 'Ler QR do tablet', largura: 520, corpo: '<p class="dica" style="margin:0 0 8px">Aponte a câmera para o QR Code da tela "Ligar este tablet" ou para a <b>etiqueta</b> do tablet (abre o cartão dele).</p><video id="qv" playsinline muted style="width:100%;border-radius:14px;background:#000"></video><canvas id="qc" style="display:none"></canvas>' +
         '<label class="campo" style="margin-top:10px"><span>Ou digite o pedido</span><input class="entrada" id="qd" placeholder="ex.: 4F7-K2Q" style="text-transform:uppercase"></label>',
         botoes: [{ texto: 'Fechar', acao: 'fechar' }, { texto: 'Abrir pedido', principal: true, aoClicar: function (f) { var v = f.querySelector('#qd').value; if (!v.trim()) { ui.toast('Digite o pedido ou leia o QR.', 'erro'); return false; } parar(); setTimeout(function () { abrirPedido(v); }, 30); return true; } }],
         aoFechar: function () { parar(); } });
       function parar() { ativo = false; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); }
       var el = j.elemento, video = el.querySelector('#qv'), canvas = el.querySelector('#qc'), c2 = canvas.getContext('2d'), det = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
-      function achou(txt) { if (!/GOLT-PEDIDO:/i.test(txt)) return; parar(); j.fechar(true); abrirPedido(txt); }
+      function achou(txt) {
+        var mt = String(txt || '').match(/[?&]t=([0-9a-f-]{36})/i);
+        if (mt) { parar(); j.fechar(true); abrirCartao(mt[1]); return; }   // etiqueta do tablet
+        if (!/GOLT-PEDIDO:/i.test(txt)) return; parar(); j.fechar(true); abrirPedido(txt);
+      }
       async function quadro() {
         if (!ativo || !document.body.contains(video)) { parar(); return; }
         try {
@@ -811,12 +823,12 @@
         '<label class="campo"><span>Nº de série</span><input class="entrada" id="tb-serie" value="' + esc(x ? x.numero_serie || '' : '') + '" style="text-transform:uppercase"></label>' +
         '<label class="campo"><span>E-mail da conta do aparelho</span><input class="entrada" id="tb-email" type="email" value="' + esc(x ? x.email_conta || '' : '') + '" placeholder="ex.: tablet07@kolpingsp.org"></label></fieldset>';
     }
-    function lerId(f) { return { imei: f.querySelector('#tb-imei').value.trim(), serie: f.querySelector('#tb-serie').value.trim(), email: f.querySelector('#tb-email').value.trim() }; }
+    function lerId(f) { function v(id) { var e = f.querySelector(id); return e ? e.value.trim() : ''; } return { imei: v('#tb-imei'), serie: v('#tb-serie'), email: v('#tb-email') }; }
     /* ---------- Etiquetas (modelo A2 · 75 × 38 mm, folha A4) ---------- */
     function etiquetas() {
       if (!lista.length) { ui.toast('Nenhum tablet cadastrado.', 'erro'); return; }
       var j = ui.janela({ titulo: 'Imprimir etiquetas', largura: 560, confirmarDescarte: false,
-        corpo: '<p class="dica" style="margin:0 0 8px">Modelo A2 · 75 × 38 mm · folha A4 (2 colunas × 7 linhas). Use papel adesivo A4 comum. Na janela de impressão, escolha <b>tamanho real (100%)</b>.</p>' +
+        corpo: '<p class="dica" style="margin:0 0 8px">Etiqueta de 94 × 46 mm · folha A4 com 12 (2 colunas × 6 linhas) e linhas de corte. Papel adesivo A4 (pode ser papel foto). Na impressão, escolha <b>tamanho real (100%)</b>. O QR Code abre o app no tablet (instalar e ligar).</p>' +
           '<label style="font-weight:700"><input type="checkbox" id="et-todos" checked> Todos os tablets</label><div class="et-l">' +
           lista.map(function (x) { return '<label><input type="checkbox" class="et-c" value="' + x.id + '" checked> ' + esc(x.nome) + (x.etiqueta ? ' · ' + esc(x.etiqueta) : '') + '</label>'; }).join('') + '</div>',
         botoes: [{ texto: 'Cancelar', acao: 'fechar' }, { texto: 'Gerar etiquetas', principal: true, aoClicar: function (f) {
@@ -831,21 +843,22 @@
       var ic = { imei: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/>', serie: '<path d="M4 7h16M4 12h16M4 17h10"/>', email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>' };
       function lin(i, rot, v) { return v ? '<li><svg viewBox="0 0 24 24">' + ic[i] + '</svg><div><em>' + rot + '</em><b>' + esc(v) + '</b></div></li>' : ''; }
       var cards = ts.map(function (x) {
-        var num = String(x.etiqueta || x.nome.replace(/\D/g, '') || '').slice(0, 4);
+        var num = String(x.etiqueta || x.nome.replace(/\D/g, '') || '').replace(/[^0-9A-Za-z]/g, '').slice(0, 4);
         return '<div class="y"><div class="cab"><img src="' + base + 'assets/img/gol_dark.png"><div><b>Projeto Gol Testes</b><small>Patrimônio · Kolping Estadual de São Paulo</small></div></div>' +
-          '<div class="selo"><small>TABLET</small><i>' + esc(num) + '</i></div><div class="cor"><ul>' + lin('imei', 'IMEI', x.imei) + lin('serie', 'Nº DE SÉRIE', x.numero_serie) + lin('email', 'CONTA DO APARELHO', x.email_conta) +
-          (!x.imei && !x.numero_serie && !x.email_conta ? '<li><div><em>TABLET</em><b>' + esc(x.nome) + '</b></div></li>' : '') + '</ul><div class="qr">' + qr(urlBase + '#/tablets?t=' + x.id) + '</div></div>' +
+          '<div class="selo"><small>TABLET</small><i>' + esc(num) + '</i></div><div class="cor"><ul>' + lin('imei', 'IMEI', x.imei) + lin('serie', 'Nº DE SÉRIE', x.numero_serie) + lin('email', 'CONTA DO APARELHO', x.email_conta).replace('<b>', '<b class="mail">') +
+          (!x.imei && !x.numero_serie && !x.email_conta ? '<li><div><em>TABLET</em><b>' + esc(x.nome) + '</b></div></li>' : '') + '</ul><div class="qr">' + qr(base + 'testes/?t=' + x.id) + '</div></div>' +
           '<div class="pe"><img src="' + base + 'assets/img/kolping_light.png"><span>NÃO RETIRAR</span></div></div>';
       }).join('');
       var css = '@font-face{font-family:P;src:url(' + base + 'assets/fonts/poppins-regular.woff2)}@font-face{font-family:P;font-weight:700 800;src:url(' + base + 'assets/fonts/poppins-bold.woff2)}@font-face{font-family:CC;src:url(' + base + 'assets/fonts/codigo-cracha.woff)}' +
-        '@page{size:A4;margin:10mm 15mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:P,sans-serif}' +
-        '.folha{display:grid;grid-template-columns:repeat(2,75mm);grid-auto-rows:38mm;gap:2mm 6mm;justify-content:center}' +
-        '.y{width:75mm;height:38mm;border-radius:3.5mm;overflow:hidden;background:#fff;border:.2mm solid #ddd;display:grid;grid-template-rows:11.5mm 1fr 5mm;position:relative;break-inside:avoid}' +
-        '.cab{background:linear-gradient(110deg,#1d1919,#2d2626 55%,#4a2c1b);display:flex;align-items:center;gap:2.2mm;padding:0 20mm 0 3mm;color:#f4f1ef}.cab img{width:7.5mm;height:7.5mm;border-radius:50%;box-shadow:0 0 0 .5mm rgba(238,115,48,.7)}.cab b{font-size:3.1mm;display:block}.cab small{font-size:1.9mm;color:#cfc7c7;display:block}' +
-        '.selo{position:absolute;right:3mm;top:2.2mm;width:15mm;height:13.5mm;border-radius:4mm;background:linear-gradient(135deg,#f08a4b,#e0631f);box-shadow:0 0 0 1mm #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#1b1111}.selo small{font-size:1.6mm;font-weight:800;letter-spacing:.2em}.selo i{font:700 7mm/1 CC,monospace;font-style:normal}' +
-        '.cor{display:flex;gap:2.5mm;align-items:flex-end;padding:2mm 3mm 1mm 3.5mm}ul{list-style:none;margin:0;padding:0;flex:1;min-width:0}li{display:flex;gap:1.5mm;margin-bottom:1.2mm}li svg{width:2.3mm;height:2.3mm;stroke:#ee7330;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none;margin-top:.3mm}li em{display:block;font-style:normal;font-size:1.7mm;font-weight:800;letter-spacing:.1em;color:#8a8486}li b{display:block;color:#272323;font-size:2.3mm;white-space:nowrap}' +
-        '.qr{background:#fff;border-radius:2.5mm;padding:1mm;box-shadow:0 0 0 .4mm #f1e6df;margin-bottom:.5mm}.qr svg{width:14.5mm;height:14.5mm;display:block}' +
-        '.pe{background:#f7f3f1;display:flex;align-items:center;justify-content:space-between;padding:0 3mm;border-top:.2mm solid #efe9e7}.pe img{height:2.6mm}.pe span{font-size:1.7mm;color:#8a8486;letter-spacing:.06em}';
+        '@page{size:A4;margin:10.5mm 11mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:P,sans-serif}' +
+        '.folha{display:grid;grid-template-columns:repeat(2,90.75mm);grid-auto-rows:45.98mm;gap:2.42mm 7.26mm;justify-content:center}' +
+        '.y{width:90.75mm;height:45.98mm;border-radius:4.23mm;overflow:hidden;background:#fff;border:.2.42mm solid #ddd;display:grid;grid-template-rows:13.91mm 1fr 6.05mm;position:relative;break-inside:avoid}' +
+        '.cab{background:linear-gradient(110deg,#1d1919,#2d2626 55%,#4a2c1b);display:flex;align-items:center;gap:2.66mm;padding:0 24.2mm 0 3.63mm;color:#f4f1ef}.cab img{width:9.07mm;height:9.07mm;border-radius:50%;box-shadow:0 0 0 .6.05mm rgba(238,115,48,.7)}.cab b{font-size:3.75mm;display:block}.cab small{font-size:2.3mm;color:#cfc7c7;display:block}' +
+        '.selo{position:absolute;right:3.63mm;top:1.57mm;width:18.15mm;height:10.77mm;border-radius:3.39mm;background:linear-gradient(135deg,#f08a4b,#e0631f);box-shadow:0 .4.84mm 1.45mm rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#1b1111}.selo small{font-size:1.69mm;font-weight:800;letter-spacing:.2em;margin-bottom:.2.42mm}.selo i{font:700 6.78mm/1 CC,monospace;font-style:normal}' +
+        '.cor{display:flex;gap:3.02mm;align-items:center;padding:1.69mm 3.63mm .9.68mm 4.23mm;min-height:0;overflow:hidden}ul{list-style:none;margin:0;padding:0;flex:1;min-width:0}li{display:flex;gap:1.81mm;margin-bottom:1.45mm}li svg{width:2.78mm;height:2.78mm;stroke:#ee7330;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none;margin-top:.3.63mm}li em{display:block;font-style:normal;font-size:2.06mm;font-weight:800;letter-spacing:.1em;color:#8a8486}li b{display:block;color:#272323;font-size:2.78mm;white-space:nowrap}' +
+        '.qr{background:#fff;border-radius:3.02mm;padding:1.21mm;box-shadow:0 0 0 .4.84mm #f1e6df;margin-bottom:.6.05mm}.qr svg{width:17.54mm;height:17.54mm;display:block}' +
+        '.pe{background:#f7f3f1;display:flex;align-items:center;justify-content:space-between;padding:0 3.63mm;border-top:.2.42mm solid #efe9e7}.pe img{height:3.15mm}.pe span{font-size:2.06mm;color:#8a8486;letter-spacing:.06em}' +
+        '.folha{grid-template-columns:repeat(2,94mm)!important;grid-auto-rows:46mm!important;gap:0!important}.y{width:94mm!important;height:46mm!important;border-radius:0!important;border:0!important;outline:.15mm dashed #bbb;outline-offset:-.08mm}.cab{padding-left:4mm!important}.cor{padding-left:5.5mm!important;padding-right:4mm!important}.pe{padding:0 4mm 0 5.5mm!important}li b.mail{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;font-size:2.35mm!important;font-weight:700;letter-spacing:-.02em}';
       var w = window.open('', '_blank');
       if (!w) { ui.toast('O navegador bloqueou a nova janela. Permita pop-ups para este site.', 'erro'); return; }
       w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiquetas dos tablets</title><style>' + css + '</style></head><body><div class="folha">' + cards + '</div><script>window.onload=function(){setTimeout(function(){window.print();},600);};<\/script></body></html>');

@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  var VERSAO_APP = '1.13.1';
+  var VERSAO_APP = '1.14.1';
   var SB = { url: 'https://nctyfeoifbuloihidabg.supabase.co', chave: 'sb_publishable_PPZ9u2KDQa9UjnWjVBa8fA_oexm1iHh' };
   var app = document.getElementById('app'), M = window.CF.testesMotor, esc = window.CF.ui.esc;
   var LOGO = 'img/gol_dark.png';
@@ -185,8 +185,10 @@
     var seg = await kv.ler('pedidoSegredo');
     if (!seg) { var b = new Uint8Array(24); crypto.getRandomValues(b); seg = [].map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); await kv.gravar('pedidoSegredo', seg); }
     app.innerHTML = '<div class="entrada" style="background:var(--fundo)"><h1>Ligar este tablet</h1><p class="sub">' + esc(msg || '') + '</p><div id="ped" class="bx" style="text-align:center;min-width:min(420px,100%)"><div class="girando"></div><p>Preparando o pedido…</p></div>' +
-      '<p style="margin-top:14px;color:var(--texto-3);font-size:13px">Sem celular por perto? <button type="button" class="bsec" id="usar-cod" style="padding:7px 12px;margin-left:6px">Usar o código de 6 números</button></p></div>';
+      '<p style="margin-top:14px;color:var(--texto-3);font-size:13px">Sem celular por perto? <button type="button" class="bsec" id="usar-cod" style="padding:7px 12px;margin-left:6px">Usar o código de 6 números</button></p>' +
+      ('BarcodeDetector' in window && navigator.mediaDevices ? '<p style="margin-top:6px"><button type="button" class="bpri" id="usar-etq">🏷 Ler a etiqueta deste tablet</button></p>' : '') + '</div>';
     document.getElementById('usar-cod').addEventListener('click', function () { clearInterval(pollPedido); telaCodigo(); });
+    var be = document.getElementById('usar-etq'); if (be) be.addEventListener('click', function () { clearInterval(pollPedido); telaEtiqueta(); });
     var box = document.getElementById('ped');
     if (!online()) { box.innerHTML = '<p><b>Sem internet.</b><br>Para ligar o tablet é preciso internet (Wi-Fi, roteador 4G ou o celular).</p><button type="button" class="bpri" id="tenta">Tentar de novo</button>'; document.getElementById('tenta').addEventListener('click', function () { telaLigar(msg); }); return; }
     try {
@@ -213,13 +215,66 @@
       }, 4000);
     } catch (e) { box.innerHTML = '<p><b>Não foi possível criar o pedido.</b><br>' + esc(e.message) + '</p><button type="button" class="bpri" id="tenta">Tentar de novo</button>'; document.getElementById('tenta').addEventListener('click', function () { telaLigar(msg); }); }
   }
+  /* Ligar pela etiqueta: lê o QR colado no tablet; pede liberação ou libera na hora com o PIN */
+  async function telaEtiqueta() {
+    app.innerHTML = '<div class="entrada" style="background:var(--fundo)"><h1>Ler a etiqueta deste tablet</h1><p class="sub">Aponte a câmera para o QR Code da etiqueta colada no tablet.</p><video class="qr-vid" id="qv" playsinline muted style="max-width:min(420px,90vw);border-radius:16px"></video><p><button type="button" class="bsec" id="etq-v">Voltar</button></p></div>';
+    document.getElementById('etq-v').addEventListener('click', function () { pararQR(); telaLigar(); });
+    try {
+      var v = document.getElementById('qv'); qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); v.srcObject = qrStream; await v.play();
+      var det = new window.BarcodeDetector({ formats: ['qr_code'] }), fim = Date.now() + 60000;
+      (async function ler() {
+        if (!qrStream) return;
+        try { var r = await det.detect(v); if (r && r[0]) { var m = (r[0].rawValue || '').match(/[?&]t=([0-9a-f-]{36})/i); pararQR(); if (m) etiquetaLida(m[1]); else { aviso('Este QR Code não é de uma etiqueta de tablet.', 'erro'); telaLigar(); } return; } } catch (e) {}
+        if (Date.now() > fim) { pararQR(); telaLigar('Não consegui ler a etiqueta. Tente de novo.'); return; }
+        setTimeout(ler, 250);
+      })();
+    } catch (e) { aviso('Não foi possível abrir a câmera.', 'erro'); telaLigar(); }
+  }
+  async function etiquetaLida(id) {
+    var info; try { info = await rpc('tablet_etiqueta_info', { p_tablet: id }); } catch (e) { try { sessionStorage.removeItem('golt_etq'); } catch (e2) {} aviso('Sem internet ou etiqueta não reconhecida.', 'erro'); telaLigar(); return; }
+    if (!info) { aviso('Etiqueta não reconhecida.', 'erro'); telaLigar(); return; }
+    try { sessionStorage.removeItem('golt_etq'); } catch (e) {}
+    app.innerHTML = '<div class="entrada" style="background:var(--fundo)"><h1>Etiqueta do ' + esc(info.nome) + '</h1><p class="sub">Escolha como ligar este aparelho como ' + esc(info.nome) + '.</p><div class="cdados" style="max-width:520px">' + caixaInstalar() +
+      '<button type="button" class="esc-b" id="etq-ped"><b>Pedir liberação para a equipe</b><small>O pedido aparece em Tablets › Pedidos já como ' + esc(info.nome) + '. Alguém da equipe libera num toque.</small></button>' +
+      '<button type="button" class="esc-b" id="etq-pin"><b>Liberar agora com o PIN</b><small>Um avaliador ou administrador digita o PIN aqui. Fica registrado quem liberou.</small></button>' +
+      '<p class="sub" style="font-size:12.5px">O aparelho que estava como ' + esc(info.nome) + ' deixa de funcionar.</p><button type="button" class="bsec" id="etq-v">Voltar</button></div></div>';
+    document.getElementById('etq-v').addEventListener('click', function () { telaLigar(); }); ligarInstalar();
+    document.getElementById('etq-ped').addEventListener('click', async function () {
+      var seg = await kv.ler('pedidoSegredo');
+      if (!seg) { var b = new Uint8Array(24); crypto.getRandomValues(b); seg = [].map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); await kv.gravar('pedidoSegredo', seg); }
+      try { sessionStorage.removeItem('golt_etq'); } catch (e2) {} try { var inf = await infoAparelho(); await rpc('tablet_pedir_etiqueta', { p_segredo: seg, p_tablet: id, p_aparelho: inf.aparelho, p_sistema: inf.sistema, p_navegador: inf.navegador }); telaLigar('Pedido para ligar como ' + info.nome + '. Aguarde a liberação.'); }
+      catch (e) { aviso('Não foi possível fazer o pedido: ' + e.message, 'erro'); }
+    });
+    document.getElementById('etq-pin').addEventListener('click', async function () {
+      var avs; try { avs = await rpc('tablet_etiqueta_avaliadores', {}); } catch (e) { aviso('Sem internet agora.', 'erro'); return; }
+      if (!avs || !avs.length) { aviso('Nenhum avaliador com PIN cadastrado. Use o pedido de liberação.', 'erro'); return; }
+      app.innerHTML = '<div class="entrada" style="background:var(--fundo)"><h1>Quem vai liberar?</h1><p class="sub">Escolha o seu nome e digite o PIN.</p><div class="av-l" style="max-width:560px;margin:0 auto">' +
+        avs.map(function (a) { return '<button type="button" class="bsec" data-lav="' + a.id + '" style="display:block;width:100%;margin:6px 0;text-align:left">' + esc(a.nome) + '</button>'; }).join('') + '</div><p><button type="button" class="bsec" id="etq-v">Voltar</button></p></div>';
+      document.getElementById('etq-v').addEventListener('click', function () { etiquetaLida(id); });
+      app.querySelectorAll('[data-lav]').forEach(function (b) { b.addEventListener('click', function () {
+        var a = avs.filter(function (x) { return x.id === b.getAttribute('data-lav'); })[0];
+        var c = cofre({ tam: 6, numeros: true, rotulo: 'PIN DE ' + String(a.nome).split(' ')[0].toUpperCase(), aoCompletar: async function (pin, ui) {
+          ui.lendo();
+          try {
+            var h = await pbkdf2(pin, a.salt, a.iter || 150000), inf = await infoAparelho();
+            var r = await rpc('tablet_ligar_etiqueta', { p_tablet: id, p_avaliador: a.id, p_hash: h, p_aparelho: inf.aparelho + ' · ' + inf.sistema });
+            if (r.erro) { ui.erro('PIN INCORRETO'); aviso(r.erro + (r.restantes != null ? ' Restam ' + r.restantes + ' tentativa(s).' : ''), 'erro'); return; }
+            E.chave = r.chave; await kv.gravar('chave', r.chave); try { sessionStorage.removeItem('golt_etq'); } catch (e) {} await kv.gravar('tablet', r.tablet); await kv.apagar('pedidoSegredo');
+            ui.ok('TABLET LIGADO'); await baixar(true); setTimeout(telaEntrada, 900);
+          } catch (e) { ui.erro('NÃO FOI POSSÍVEL'); aviso(e.message, 'erro'); }
+        } });
+        app.innerHTML = '<div class="entrada" style="background:var(--fundo)"><h1>Liberar como ' + esc(info.nome) + '</h1><p class="sub">' + esc(a.nome) + ', digite o seu PIN.</p>' + c.html + '<p><button type="button" class="bsec" id="etq-v">Voltar</button></p></div>';
+        c.ligar(); document.getElementById('etq-v').addEventListener('click', function () { etiquetaLida(id); });
+      }); });
+    });
+  }
   function telaCodigo(msg) {
     var c = cofre({ tam: 6, numeros: true, aoCompletar: async function (cod, ui) {
       ui.lendo();
       if (!online()) { ui.erro('SEM INTERNET'); aviso('Para ligar o tablet é preciso internet (Wi-Fi, roteador 4G ou celular).', 'erro'); return; }
       try {
         var r = await rpc('tablet_ligar', { p_codigo: cod, p_modelo: navigator.userAgent.slice(0, 120) });
-        E.chave = r.chave; await kv.gravar('chave', r.chave); await kv.gravar('tablet', r.tablet);
+        E.chave = r.chave; await kv.gravar('chave', r.chave); try { sessionStorage.removeItem('golt_etq'); } catch (e) {} await kv.gravar('tablet', r.tablet);
         ui.ok('TABLET LIGADO'); await baixar(true);
         setTimeout(function () { telaEntrada(); }, 900);
       } catch (e) { ui.erro('CÓDIGO INVÁLIDO'); aviso(e.message, 'erro'); }
@@ -765,10 +820,25 @@
     if (!('serviceWorker' in navigator)) return;
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) { REG = r; procurarAtualizacao(); }).catch(function () {});
     var recarregou = false;
-    navigator.serviceWorker.addEventListener('controllerchange', function () { if (recarregou) return; recarregou = true; aplicarAtualizacao(); });
+    var tinhaSW = !!navigator.serviceWorker.controller;   // na primeira instalação não há versão antiga: não recarrega
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (recarregou || !tinhaSW) return; recarregou = true; aplicarAtualizacao(); });
     setInterval(function () { procurarAtualizacao(); if (ATUALIZAR && !emTeste && !E.jovem) aplicarAtualizacao(); }, 5 * 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) procurarAtualizacao(); });
     try { var v = sessionStorage.getItem('golt_atualizado'); if (v && v !== VERSAO_APP) setTimeout(function () { aviso('App atualizado para a versão ' + VERSAO_APP + '.'); }, 1500); sessionStorage.removeItem('golt_atualizado'); } catch (e) {}
+  }
+
+  /* ---------- Instalar o app (pela etiqueta) ---------- */
+  var convite = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); convite = e; var b = document.getElementById('etq-inst'); if (b) b.style.display = ''; });
+  function instalado() { try { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch (e) { return false; } }
+  function caixaInstalar() {
+    if (instalado()) return '';
+    return '<div class="aviso-i" style="text-align:left">📲 <b>Deixe o app neste tablet:</b> no Chrome, toque no menu <b>⋮</b> › <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>). Depois, abra pelo ícone <b>Gol Testes</b>.' +
+      '<br><button type="button" class="bpri" id="etq-inst" style="margin-top:8px' + (convite ? '' : ';display:none') + '">Instalar o app agora</button></div>';
+  }
+  function ligarInstalar() {
+    var b = document.getElementById('etq-inst'); if (!b) return;
+    b.addEventListener('click', async function () { if (!convite) return; convite.prompt(); try { await convite.userChoice; } catch (e) {} convite = null; b.style.display = 'none'; });
   }
 
   /* ---------- Início ---------- */
@@ -782,8 +852,12 @@
       app.innerHTML = '<div class="entrada"><h1>Modo de testes desligado</h1><p class="sub">O modo de testes do app está desligado em Configurações › Tablets' + (online() ? '' : ' (ou o aparelho está sem internet)') + '.</p></div>'; return;
     }
     try { var dv = localStorage.getItem('golt_desvio'); if (dv != null && dv !== '') E.desvio = +dv; } catch (e) {}
+    var tEtq = (location.search.match(/[?&]t=([0-9a-f-]{36})/i) || [])[1];
+    try { if (tEtq) sessionStorage.setItem('golt_etq', tEtq); else tEtq = sessionStorage.getItem('golt_etq') || undefined; } catch (e) {}   // vale mesmo se o app recarregar
+    if (tEtq) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }   // o endereço do app fica limpo (instalação e atalho)
     E.chave = await kv.ler('chave'); E.pacote = (await kv.ler('pacote')) || null; E.ultimaSinc = await kv.ler('ultimaSinc');
-    if (!E.chave) { telaLigar(); return; }
+    if (!E.chave) { if (tEtq) etiquetaLida(tEtq); else telaLigar(); return; }
+    if (tEtq) setTimeout(function () { var tb = (E.pacote && E.pacote.tablet) || {}; aviso('Este tablet já está ligado' + (tb.nome ? ' como ' + tb.nome : '') + '. Para trocar, use o modo avaliador.'); }, 1500);
     if (!(await retomarAndamento())) telaEntrada();
     baixar(true).then(function (ok) { if (ok && !emTeste && !E.jovem) telaEntrada(); }); enviar();
   })();
