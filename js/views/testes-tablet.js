@@ -568,19 +568,39 @@
     }
     async function abrirPedido(codigo) {
       codigo = String(codigo || '').toUpperCase().replace(/^GOLT-PEDIDO:/, '').replace(/[^A-Z0-9]/g, '');
-      var p = null; try { p = (await q(sb.from('tablet_pedidos').select('*').eq('codigo', codigo)))[0]; } catch (e) {}
+      var p = null, COLP = 'id,codigo,aparelho,sistema,navegador,situacao,criado_em,decidido_por,decidido_em,tablet_id';
+      try { p = (await q(sb.from('tablet_pedidos').select(COLP + ',alvo_tablet').eq('codigo', codigo)))[0]; } catch (e) { try { p = (await q(sb.from('tablet_pedidos').select(COLP).eq('codigo', codigo)))[0]; } catch (e2) {} }
       if (!p) { ui.toast('Pedido não encontrado. Confira o QR Code do tablet.', 'erro'); return; }
       if (p.situacao !== 'pendente') { ui.toast('Este pedido já foi ' + p.situacao + '.', 'erro'); return; }
       var prox = 'TABLET ' + ('0' + (lista.length + 1)).slice(-2), alvo = p.alvo_tablet ? lista.filter(function (x) { return x.id === p.alvo_tablet; })[0] || { nome: 'tablet da etiqueta' } : null;
-      ui.janela({ titulo: '📱 Pedido de liberação de tablet', largura: 480,
+      function opcoesAlvo() {
+        var ord = lista.slice().sort(function (a, b) { var ga = a.ativo && !a.ligado_em ? 0 : 1, gb = b.ativo && !b.ligado_em ? 0 : 1; return ga - gb || String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true }); });
+        return '<option value="">Escolha o tablet…</option>' + ord.map(function (x) { var st = !x.ativo ? 'desativado' : !x.ligado_em ? 'aguardando ligar' : 'já ligado'; return '<option value="' + x.id + '">' + esc(x.nome) + ' · ' + st + (x.modelo ? ' · ' + esc(String(x.modelo).replace(/^Samsung\s+Galaxy\s+/i, '')) : '') + '</option>'; }).join('');
+      }
+      var jp = ui.janela({ titulo: '📱 Pedido de liberação de tablet', largura: 480,
         corpo: '<div class="et-res"><div><span>Pedido</span><p><b>' + esc(p.codigo.slice(0, 3) + '-' + p.codigo.slice(3)) + '</b></p></div><div><span>Aparelho</span><p>' + esc(p.aparelho || '—') + (p.sistema ? ' · ' + esc(p.sistema) : '') + '</p></div><div><span>Navegador</span><p>' + esc(p.navegador || '—') + '</p></div><div><span>Pedido feito</span><p>' + new Date(p.criado_em).toLocaleString('pt-BR') + '</p></div></div>' +
           (alvo ? '<div class="et-alvo">🏷 Pedido feito pela <b>etiqueta</b> do <b>' + esc(alvo.nome) + '</b>. Ao liberar, este aparelho passa a ser o ' + esc(alvo.nome) + ' e o aparelho anterior deixa de funcionar.</div><input type="hidden" id="pd-nome" value="' + esc(alvo.nome) + '"><input type="hidden" id="pd-et" value="' + esc(alvo.etiqueta || '') + '">' :
-          '<label class="campo" style="margin-top:12px"><span>Nome do tablet</span><input class="entrada" id="pd-nome" value="' + esc(prox) + '"></label><label class="campo"><span>Etiqueta</span><input class="entrada" id="pd-et" value="' + esc(prox.replace(/\D/g, '')) + '"></label>' + camposId(null)) +
+          '<div class="e3-av al" style="margin:12px 0 0">⚠ Pedido sem etiqueta. Escolha qual tablet é este aparelho.</div>' +
+          '<label class="campo" style="margin-top:12px"><span>Este aparelho é o</span><select class="entrada" id="pd-alvo">' + opcoesAlvo() + '</select></label>' +
+          '<p class="dica" style="margin:4px 0 0">Os tablets que ainda não foram ligados aparecem primeiro. Se escolher um tablet já ligado, o aparelho antigo deixa de funcionar.</p>' +
+          '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="pd-novo"> É um tablet novo (fora da lista)</label>' +
+          '<div id="pd-novo-c" hidden><label class="campo" style="margin-top:12px"><span>Nome do tablet</span><input class="entrada" id="pd-nome" value="' + esc(prox) + '"></label><label class="campo"><span>Etiqueta</span><input class="entrada" id="pd-et" value="' + esc(prox.replace(/\D/g, '')) + '"></label>' + camposId(null) + '</div>') +
           '<p class="dica">Fica registrado: quem decidiu, quando, aparelho e navegador.</p>',
         botoes: [{ texto: 'Rejeitar', aoClicar: async function () { try { var r = await sb.rpc('tablet_pedido_decidir', { p_codigo: p.codigo, p_liberar: false }); if (r.error) throw r.error; ui.toast('Pedido rejeitado.', 'ok'); carregar(); pedidos(); historico(); if (window.CF.avisoPedidos) window.CF.avisoPedidos(); return true; } catch (e) { ui.toast(api.traduzErro(e), 'erro'); return false; } } },
           { texto: 'Liberar tablet', principal: true, aoClicar: async function (f) {
-            try { var r = await sb.rpc('tablet_pedido_decidir', { p_codigo: p.codigo, p_liberar: true, p_nome: f.querySelector('#pd-nome').value, p_etiqueta: f.querySelector('#pd-et').value.replace(/[^0-9A-Za-z]/g, '').toUpperCase(), p_imei: lerId(f).imei, p_serie: lerId(f).serie, p_email: lerId(f).email }); if (r.error) throw r.error;
+            try {
+              var selA = f.querySelector('#pd-alvo'), novo = f.querySelector('#pd-novo'), pAlvo = null;
+              if (!alvo) { if (novo && novo.checked) pAlvo = null; else { pAlvo = selA && selA.value; if (!pAlvo) { ui.toast('Escolha qual tablet é este aparelho (ou marque "É um tablet novo").', 'erro'); return false; } } }
+              var argsD = { p_codigo: p.codigo, p_liberar: true, p_nome: f.querySelector('#pd-nome').value, p_etiqueta: f.querySelector('#pd-et').value.replace(/[^0-9A-Za-z]/g, '').toUpperCase(), p_imei: lerId(f).imei, p_serie: lerId(f).serie, p_email: lerId(f).email };
+              if (pAlvo) argsD.p_alvo = pAlvo;
+              var r = await sb.rpc('tablet_pedido_decidir', argsD); if (r.error) throw r.error;
               ui.toast('Tablet liberado. Ele entra sozinho em alguns segundos.', 'ok'); carregar(); pedidos(); historico(); if (window.CF.avisoPedidos) window.CF.avisoPedidos(); return true; } catch (e) { ui.toast(api.traduzErro(e), 'erro'); return false; } } }] });
+      var je = jp && jp.elemento;
+      if (je && !alvo) {
+        var bLib = [].filter.call(je.querySelectorAll('button'), function (x) { return /Liberar/.test(x.textContent); })[0], sa = je.querySelector('#pd-alvo'), nv = je.querySelector('#pd-novo');
+        var rot = function () { if (!bLib) return; if (nv.checked) bLib.textContent = 'Liberar como tablet novo'; else { var o = sa.options[sa.selectedIndex]; bLib.textContent = sa.value ? 'Liberar como ' + o.textContent.split(' · ')[0] : 'Liberar tablet'; } };
+        sa.addEventListener('change', rot); nv.addEventListener('change', function () { je.querySelector('#pd-novo-c').hidden = !nv.checked; sa.disabled = nv.checked; rot(); }); rot();
+      }
     }
     function abrirCartao(id) {
       var x = lista.filter(function (t) { return t.id === id; })[0];

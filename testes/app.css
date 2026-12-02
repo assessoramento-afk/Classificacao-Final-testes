@@ -505,3 +505,16 @@ button { font-family: inherit; }
 .entrada .kb.qw .kr button { min-height: 0; }
 @media (orientation: portrait) { .entrada .lt svg { width: min(150px, 15vh); height: min(150px, 15vh); } .entrada .cod span { height: min(78px, 7.5vh); } }
 .entrada .kb.qw { justify-content: safe center; }
+
+/* 1.15 · ligar pelo número da etiqueta */
+.num-etq { flex: none !important; width: min(520px, 100%) !important; margin-top: 16px; }
+.num-etq .painel { padding: 16px; }
+.ne-r { text-align: center; color: #cfc7c7; font: 800 12px ui-monospace, Menlo, monospace; letter-spacing: .18em; margin-bottom: 10px; }
+.num-etq .cod { margin-bottom: 14px; } .num-etq .cod span { width: 64px; height: 72px; font-size: 40px; }
+.num-etq .cod span.ne-tb { width: auto; padding: 0 12px; font: 800 13px Poppins, sans-serif; color: #cfc7c7; }
+.ne-kb { grid-template-columns: repeat(5, 1fr) !important; } .ne-kb button { height: 64px; font-size: 26px; color: #ffb27f; }
+.ne-ac { display: flex; gap: 8px; margin-top: 10px; }
+.ne-ap { flex: 1; height: 56px; border-radius: 12px; border: 1px solid #3d3535; background: #2a2424; color: #ee7330; font: 700 16px Poppins, sans-serif; }
+.ne-ok { flex: 2; height: 56px; border-radius: 12px; border: 0; background: linear-gradient(135deg, #f08a4b, #e0631f); color: #1b1111; font: 800 17px Poppins, sans-serif; }
+.ne-ok:disabled { background: #3a3232; color: #8a7f7a; }
+.ne-alt { margin: 14px 0 0; color: var(--texto-3); font-size: 13px; text-align: center; line-height: 2.4; } .ne-alt .bsec { padding: 7px 12px; }
