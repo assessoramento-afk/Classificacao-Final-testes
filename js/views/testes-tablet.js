@@ -547,11 +547,14 @@
       contaAba('ped', pend.length || null); var kp0 = area.querySelector('#tb-kp'); kp0.setAttribute('data-ped', pend.length); var kb = kp0.querySelector('[data-kped] b'); if (kb) kb.textContent = pend.length;
       if (dec.some(function (x) { return x.decidido_por; })) { try { pes = await q(sb.from('perfis').select('id,nome')); } catch (e) {} }
       function pn(id) { var x = pes.filter(function (p) { return p.id === id; })[0]; return x ? x.nome : ''; }
+      var porAlvo = {}; pend.forEach(function (x) { if (x.alvo_tablet) porAlvo[x.alvo_tablet] = (porAlvo[x.alvo_tablet] || 0) + 1; });
       function card(x) {
         var alvo = x.alvo_tablet ? nTb(x.alvo_tablet) || '?' : (x.situacao === 'liberado' && x.tablet_id ? nTb(x.tablet_id) : ''), pd = x.situacao === 'pendente';
         var cor = pd ? (x.alvo_tablet ? '#ee7330' : '#e0a100') : x.situacao === 'liberado' ? '#3FA66B' : '#D9534F';
         return '<article class="tb-c3' + (pd ? '' : ' e3-old') + '" style="--c:' + cor + '">' + cab3('PEDIDO', '<span class="e3-mono">' + esc(x.codigo.slice(0, 3) + '-' + x.codigo.slice(3)) + '</span>', alvo ? selo3(alvo) : seloT('SEM', 'etiqueta', 'e3-cz')) +
           '<div class="tb3-st"><span class="tb3-pill">● ' + esc(x.situacao) + '</span>' + (x.decidido_em ? '<span class="tb3-dica">' + dh(x.decidido_em) + '</span>' : '') + '</div>' +
+          (pd && x.alvo_tablet && porAlvo[x.alvo_tablet] > 1 ? '<div class="e3-av al">⚠ ' + porAlvo[x.alvo_tablet] + ' pedidos para o TABLET ' + esc(alvo) + '. Libere só o do aparelho com essa etiqueta e rejeite os outros.</div>' : '') +
+          (pd && x.alvo_tablet && (lista.filter(function (t) { return t.id === x.alvo_tablet && t.ativo && t.ligado_em; })[0]) ? '<div class="e3-av al">⚠ O TABLET ' + esc(alvo) + ' já está ligado em outro aparelho.</div>' : '') +
           (pd ? (x.alvo_tablet ? '<div class="e3-av ok">🏷 Pela etiqueta: ao liberar, este aparelho vira o <b>TABLET ' + esc(alvo) + '</b>.</div>' : '<div class="e3-av al">⚠ Sem etiqueta: ao liberar, vira um <b>tablet novo</b>. Prefira ler a etiqueta.</div>') : '') +
           '<div class="tb3-cor"><ul>' + li4('ap', 'APARELHO', esc([x.aparelho, x.sistema, x.navegador].filter(Boolean).join(' · ') || '—')) + li4('rel', 'PEDIDO EM', dh(x.criado_em)) + (pn(x.decidido_por) ? li4('quem', 'DECIDIDO POR', esc(pn(x.decidido_por))) : '') + '</ul></div>' +
           (pd ? '<div class="tb-ft tb3-ft"><button type="button" class="e3-rej" data-prej="' + x.codigo + '">Rejeitar</button><button type="button" data-ped="' + x.codigo + '">Ver pedido</button><button type="button" class="e3-lib" data-ped="' + x.codigo + '">' + (x.alvo_tablet ? 'Liberar como TABLET ' + esc(alvo) : 'Liberar') + '</button></div>' : '') + '</article>';
@@ -574,11 +577,12 @@
       if (p.situacao !== 'pendente') { ui.toast('Este pedido já foi ' + p.situacao + '.', 'erro'); return; }
       var prox = 'TABLET ' + ('0' + (lista.length + 1)).slice(-2), alvo = p.alvo_tablet ? lista.filter(function (x) { return x.id === p.alvo_tablet; })[0] || { nome: 'tablet da etiqueta' } : null;
       function opcoesAlvo() {
-        var ord = lista.slice().sort(function (a, b) { var ga = a.ativo && !a.ligado_em ? 0 : 1, gb = b.ativo && !b.ligado_em ? 0 : 1; return ga - gb || String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true }); });
-        return '<option value="">Escolha o tablet…</option>' + ord.map(function (x) { var st = !x.ativo ? 'desativado' : !x.ligado_em ? 'aguardando ligar' : 'já ligado'; return '<option value="' + x.id + '">' + esc(x.nome) + ' · ' + st + (x.modelo ? ' · ' + esc(String(x.modelo).replace(/^Samsung\s+Galaxy\s+/i, '')) : '') + '</option>'; }).join('');
+        var ord = lista.slice().sort(function (a, b) { var ga = !a.ativo ? 2 : a.ligado_em ? 1 : 0, gb = !b.ativo ? 2 : b.ligado_em ? 1 : 0; return ga - gb || String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true }); });
+        return '<option value="">Escolha o tablet…</option>' + ord.map(function (x) { var st = !x.ativo ? 'desativado' : !x.ligado_em ? 'aguardando ligar' : '⚠ já ligado em outro aparelho'; return '<option value="' + x.id + '">' + esc(x.nome) + ' · ' + st + (x.modelo ? ' · ' + esc(String(x.modelo).replace(/^Samsung\s+Galaxy\s+/i, '')) : '') + '</option>'; }).join('');
       }
       var jp = ui.janela({ titulo: '📱 Pedido de liberação de tablet', largura: 480,
         corpo: '<div class="et-res"><div><span>Pedido</span><p><b>' + esc(p.codigo.slice(0, 3) + '-' + p.codigo.slice(3)) + '</b></p></div><div><span>Aparelho</span><p>' + esc(p.aparelho || '—') + (p.sistema ? ' · ' + esc(p.sistema) : '') + '</p></div><div><span>Navegador</span><p>' + esc(p.navegador || '—') + '</p></div><div><span>Pedido feito</span><p>' + new Date(p.criado_em).toLocaleString('pt-BR') + '</p></div></div>' +
+          (alvo && alvo.ativo && alvo.ligado_em ? '<div class="e3-av al" style="margin:12px 0 0">⚠ O <b>' + esc(alvo.nome) + '</b> já está ligado em outro aparelho. Liberar vai desligar esse aparelho.</div>' : '') +
           (alvo ? '<div class="et-alvo">🏷 Pedido feito pela <b>etiqueta</b> do <b>' + esc(alvo.nome) + '</b>. Ao liberar, este aparelho passa a ser o ' + esc(alvo.nome) + ' e o aparelho anterior deixa de funcionar.</div><input type="hidden" id="pd-nome" value="' + esc(alvo.nome) + '"><input type="hidden" id="pd-et" value="' + esc(alvo.etiqueta || '') + '">' :
           '<div class="e3-av al" style="margin:12px 0 0">⚠ Pedido sem etiqueta. Escolha qual tablet é este aparelho.</div>' +
           '<label class="campo" style="margin-top:12px"><span>Este aparelho é o</span><select class="entrada" id="pd-alvo">' + opcoesAlvo() + '</select></label>' +
@@ -591,8 +595,13 @@
             try {
               var selA = f.querySelector('#pd-alvo'), novo = f.querySelector('#pd-novo'), pAlvo = null;
               if (!alvo) { if (novo && novo.checked) pAlvo = null; else { pAlvo = selA && selA.value; if (!pAlvo) { ui.toast('Escolha qual tablet é este aparelho (ou marque "É um tablet novo").', 'erro'); return false; } } }
-              var argsD = { p_codigo: p.codigo, p_liberar: true, p_nome: f.querySelector('#pd-nome').value, p_etiqueta: f.querySelector('#pd-et').value.replace(/[^0-9A-Za-z]/g, '').toUpperCase(), p_imei: lerId(f).imei, p_serie: lerId(f).serie, p_email: lerId(f).email };
+              var argsD = { p_codigo: p.codigo, p_liberar: true, p_nome: (f.querySelector('#pd-nome') || {}).value, p_etiqueta: ((f.querySelector('#pd-et') || {}).value || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(), p_imei: lerId(f).imei, p_serie: lerId(f).serie, p_email: lerId(f).email };
               if (pAlvo) argsD.p_alvo = pAlvo;
+              var tid = p.alvo_tablet || pAlvo, tl = tid && lista.filter(function (x) { return x.id === tid; })[0];
+              if (tl && tl.ativo && tl.ligado_em) {   // 4.31.7 · o número já está ligado em outro aparelho
+                var ult = tl.ultima_conexao ? new Date(tl.ultima_conexao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') : '—';
+                if (!(await ui.confirmar(tl.nome + ' já está ligado em outro aparelho', 'Último uso: ' + ult + '. Liberar este pedido vai DESLIGAR o aparelho que hoje é o ' + tl.nome + '. Só confirme se o aparelho antigo foi trocado, formatado ou o app foi reinstalado.', 'Liberar e desligar o antigo', 'Cancelar'))) return false;
+              }
               var r = await sb.rpc('tablet_pedido_decidir', argsD); if (r.error) throw r.error;
               ui.toast('Tablet liberado. Ele entra sozinho em alguns segundos.', 'ok'); carregar(); pedidos(); historico(); if (window.CF.avisoPedidos) window.CF.avisoPedidos(); return true; } catch (e) { ui.toast(api.traduzErro(e), 'erro'); return false; } } }] });
       var je = jp && jp.elemento;

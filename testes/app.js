@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  var VERSAO_APP = '1.15.0';
+  var VERSAO_APP = '1.15.1';
   var SB = { url: 'https://nctyfeoifbuloihidabg.supabase.co', chave: 'sb_publishable_PPZ9u2KDQa9UjnWjVBa8fA_oexm1iHh' };
   var app = document.getElementById('app'), M = window.CF.testesMotor, esc = window.CF.ui.esc;
   var LOGO = 'img/gol_dark.png';
@@ -269,6 +269,7 @@
       try {
         var info = await rpc('tablet_etiqueta_por_numero', { p_numero: num });
         if (!info || !info.id) { aviso('Não existe TABLET ' + ('0' + num).slice(-2) + ' cadastrado. Confira a etiqueta.', 'erro'); desenha(); return; }
+        if (info.ligado) { aviso('O ' + info.nome + ' já está ligado em outro aparelho. Confira a etiqueta do verso. Se o app foi reinstalado neste tablet, use "Tablet sem etiqueta" e avise a equipe.', 'erro'); num = ''; desenha(); return; }
         await pedirComo(info.id, info.nome);
       } catch (e) { aviso('Não foi possível fazer o pedido: ' + e.message, 'erro'); desenha(); }
     });
