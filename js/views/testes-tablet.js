@@ -495,7 +495,7 @@
       '<div class="tb-pn" data-pn="res"><section class="card bloco" id="tb-abertas"></section><section class="card pt-tab" id="tb-res"><h2>Resultados recebidos dos tablets</h2><div class="girando" style="margin:20px auto"></div></section></div>' +
       '<div class="tb-pn" data-pn="fotos"><section class="card pt-tab" id="tb-fotos"></section></div>' +
       '<div class="tb-pn" data-pn="hist"><section class="card pt-tab" id="tb-hist"></section></div>' +
-      '<div class="tb-pn" data-pn="conf"><div class="tb-duas"><section class="card bloco" id="tb-inst"></section><div style="display:flex;flex-direction:column;gap:16px"><section class="card bloco" id="tb-pin"></section><section class="card bloco" id="tb-modo"></section></div></div></div>';
+      '<div class="tb-pn" data-pn="conf"><div class="e3-g2"><article class="tb-c3" style="--c:#ee7330" id="tb-inst"></article><div class="e3-col"><article class="tb-c3" style="--c:#3FA66B" id="tb-pin"></article><article class="tb-c3" style="--c:#8a8486" id="tb-modo"></article></div></div></div>';
     function irAba(a) {
       abaTb = a; try { localStorage.setItem('cf_tb_aba', a); } catch (e) {}
       area.querySelectorAll('[data-tbaba]').forEach(function (b) { var on = b.getAttribute('data-tbaba') === a; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
@@ -504,24 +504,33 @@
     }
     area.querySelectorAll('[data-tbaba]').forEach(function (b) { b.addEventListener('click', function () { irAba(b.getAttribute('data-tbaba')); }); });
     irAba(abaTb);
+    /* 4.31.4 · abas no padrão das etiquetas */
+    var IC4 = { ap: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/>', rel: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', quem: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', nav: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>', txt: '<path d="M4 6h16M4 11h16M4 16h10"/>' };
+    function li4(i, rot, v) { return '<li><svg viewBox="0 0 24 24">' + IC4[i] + '</svg><div><em>' + rot + '</em><b class="e3-b">' + v + '</b></div></li>'; }
+    function nTb(id) { var t = lista.filter(function (x) { return x.id === id; })[0]; return t ? (String(t.etiqueta || t.nome.replace(/\D/g, '') || '').replace(/[^0-9A-Za-z]/g, '').slice(0, 3) || '?') : ''; }
+    function selo3(n) { return n ? '<span class="tb3-selo"><small>TABLET</small><i>' + esc(n) + '</i></span>' : ''; }
+    function seloT(sm, txt, cls) { return '<span class="tb3-selo e3-sv ' + (cls || '') + '"><small>' + sm + '</small><i>' + txt + '</i></span>'; }
+    function cab3(k, t, dir) { return '<div class="tb3-cab"><img src="assets/img/gol_dark.png" alt=""><div class="tb3-t"><small class="e3-k">' + k + '</small><b>' + t + '</b></div>' + (dir || '') + '</div>'; }
+    function dh(d) { return d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') : '—'; }
     function contaAba(a, n) { var e = area.querySelector('#tb-n-' + a); if (!e) return; e.hidden = n == null; e.textContent = n == null ? '' : n; }
     var lista = [];
     // Instalação no tablet: link e QR Code do app (mesma publicação, pasta testes/)
     var urlApp = location.origin + location.pathname.replace(/[^/]*$/, '') + 'testes/';
     function qrSVG(t) { if (typeof window.qrcode !== 'function') return ''; var qq = window.qrcode(0, 'M'); qq.addData(t); qq.make(); return qq.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); }
-    area.querySelector('#tb-inst').innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><h2 style="margin:0">Instalar o app nos tablets</h2><button type="button" class="btn btn-p" data-guia-avaliador>🖨 Imprimir guia do avaliador</button></div><div class="tb-qr"><div class="tb-qrimg">' + qrSVG(urlApp) + '</div><ol>' +
-      '<li>No tablet, abra o <b>Chrome</b> e leia este QR Code com a câmera, ou digite o endereço: <code>' + esc(urlApp) + '</code></li>' +
+    area.querySelector('#tb-inst').innerHTML = cab3('PASSO A PASSO', 'Instalar o app nos tablets', '<button type="button" class="e3-cb" data-guia-avaliador>🖨 Guia do avaliador</button>') +
+      '<div class="e3-bx"><div class="tb-qr"><div class="tb-qrimg">' + qrSVG(urlApp) + '</div><ol>' +
+      '<li>No tablet, abra o <b>Chrome</b> e leia o QR da <b>etiqueta</b> (ou este QR).</li>' +
       '<li>Toque em <b>⋮ › Instalar app</b>. O ícone <b>Gol Testes</b> aparece na tela inicial.</li>' +
-      '<li>Abra o app e digite o <b>código de 6 números</b> do tablet (botão "Novo código" no cartão dele).</li>' +
-      '<li>Ligue a <b>Fixação de tela</b> do Android (Configurações › Segurança › Fixar app) para o jovem não sair do app.</li>' +
-      '<li>Deixe o <b>Chrome atualizado</b> e a <b>economia de bateria desligada</b> para o app.</li></ol></div>' +
-      '<p class="dica" style="margin:8px 0 0">Para abrir o modo avaliador no tablet: segure o logo do topo por 3 segundos e digite o PIN.</p>';
+      '<li>Abra o app e peça a liberação, ou libere na hora com o <b>PIN</b>.</li>' +
+      '<li>Ligue a <b>Fixação de tela</b> (Configurações › Segurança › Fixar app).</li>' +
+      '<li>Chrome atualizado e <b>economia de bateria desligada</b> para o app.</li></ol></div>' +
+      '<p class="dica" style="margin:8px 0 0">Modo avaliador: segure o logo do topo por 3 segundos e digite o PIN. Endereço: <code>' + esc(urlApp) + '</code></p></div>';
     async function pinBox() {
       var cfg = {}; try { cfg = (await q(sb.from('configuracoes').select('tablet_pin_hash').limit(1)))[0] || {}; } catch (e) {}
       var b = area.querySelector('#tb-pin');
-      b.innerHTML = '<h2 style="margin:0 0 8px">PIN do avaliador</h2><p class="dica" style="margin:0 0 10px">Um PIN de 4 números para o modo avaliador de todos os tablets. ' + (cfg.tablet_pin_hash ? '<b>Já está definido.</b> Para trocar, digite um novo.' : '<b>Ainda não foi definido.</b>') + ' O tablet guarda só uma versão protegida do PIN.</p>' +
+      b.style.setProperty('--c', cfg.tablet_pin_hash ? '#3FA66B' : '#e0a100'); b.innerHTML = cab3('SEGURANÇA', 'PIN do avaliador', seloT('STATUS', cfg.tablet_pin_hash ? 'definido' : 'falta', cfg.tablet_pin_hash ? 'e3-ok' : 'e3-al')) + '<div class="e3-bx"><p class="dica" style="margin:0 0 10px">Um PIN de 4 números para o modo avaliador de todos os tablets. ' + (cfg.tablet_pin_hash ? '<b>Já está definido.</b> Para trocar, digite um novo.' : '<b>Ainda não foi definido.</b>') + ' O tablet guarda só uma versão protegida do PIN.</p>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="entrada" id="tb-pin-v" type="password" inputmode="numeric" maxlength="4" placeholder="4 números" style="max-width:160px"><button type="button" class="btn btn-pri" id="tb-pin-s">Salvar PIN</button></div>' +
-        '<p class="dica" style="margin:8px 0 0">Depois de trocar, os tablets recebem o PIN novo na próxima atualização (com internet).</p>';
+        '<p class="dica" style="margin:8px 0 0">Depois de trocar, os tablets recebem o PIN novo na próxima atualização (com internet).</p></div>';
       b.querySelector('#tb-pin-s').addEventListener('click', async function () {
         var v = b.querySelector('#tb-pin-v').value.trim();
         if (!/^\d{4}$/.test(v)) { ui.toast('O PIN precisa ter 4 números.', 'erro'); return; }
@@ -531,19 +540,31 @@
     pinBox();
     /* ---------- Pedidos de liberação (QR Code do tablet) ---------- */
     async function pedidos() {
-      var b = area.querySelector('#tb-ped'), ps = [];
-      try { ps = await q(sb.from('tablet_pedidos').select('id,codigo,aparelho,sistema,navegador,situacao,criado_em,decidido_em,tablet_id').order('criado_em', { ascending: false }).limit(60)); }
-      catch (e) { b.innerHTML = '<h2>Pedidos de liberação</h2><p class="dica">Falta rodar o SQL da versão 4.19.0.</p>'; return; }
-      var pend = ps.filter(function (x) { return x.situacao === 'pendente'; }), dec = ps.filter(function (x) { return x.situacao !== 'pendente'; }).slice(0, 15);
+      var b = area.querySelector('#tb-ped'), ps = [], pes = [];
+      try { ps = await q(sb.from('tablet_pedidos').select('id,codigo,aparelho,sistema,navegador,situacao,criado_em,decidido_em,decidido_por,tablet_id,alvo_tablet').order('criado_em', { ascending: false }).limit(60)); }
+      catch (e) { try { ps = await q(sb.from('tablet_pedidos').select('id,codigo,aparelho,sistema,navegador,situacao,criado_em,decidido_em,tablet_id').order('criado_em', { ascending: false }).limit(60)); } catch (e2) { b.innerHTML = '<h2>Pedidos de liberação</h2><p class="dica">Falta rodar o SQL da versão 4.19.0.</p>'; return; } }
+      var pend = ps.filter(function (x) { return x.situacao === 'pendente'; }), dec = ps.filter(function (x) { return x.situacao !== 'pendente'; }).slice(0, 12);
       contaAba('ped', pend.length || null); var kp0 = area.querySelector('#tb-kp'); kp0.setAttribute('data-ped', pend.length); var kb = kp0.querySelector('[data-kped] b'); if (kb) kb.textContent = pend.length;
-      var COR = { pendente: '#e0a100', liberado: '#3FA66B', rejeitado: '#D9534F' };
-      function lin(x) { return '<tr style="--c:' + COR[x.situacao] + '"><td><b>' + esc(x.codigo.slice(0, 3) + '-' + x.codigo.slice(3)) + '</b></td><td>' + esc([x.aparelho, x.sistema, x.navegador].filter(Boolean).join(' · ')) + '</td><td>' + new Date(x.criado_em).toLocaleString('pt-BR') + '</td>' +
-        '<td><span class="pill" style="background:color-mix(in srgb,' + COR[x.situacao] + ' 15%,transparent);color:' + COR[x.situacao] + '">' + x.situacao + '</span>' + (x.decidido_em ? '<br><small class="dica">' + new Date(x.decidido_em).toLocaleString('pt-BR') + '</small>' : '') + '</td>' +
-        '<td>' + (x.situacao === 'pendente' ? '<button type="button" class="btn btn-p" data-ped="' + x.codigo + '">Ver pedido</button>' : '') + '</td></tr>'; }
+      if (dec.some(function (x) { return x.decidido_por; })) { try { pes = await q(sb.from('perfis').select('id,nome')); } catch (e) {} }
+      function pn(id) { var x = pes.filter(function (p) { return p.id === id; })[0]; return x ? x.nome : ''; }
+      function card(x) {
+        var alvo = x.alvo_tablet ? nTb(x.alvo_tablet) || '?' : (x.situacao === 'liberado' && x.tablet_id ? nTb(x.tablet_id) : ''), pd = x.situacao === 'pendente';
+        var cor = pd ? (x.alvo_tablet ? '#ee7330' : '#e0a100') : x.situacao === 'liberado' ? '#3FA66B' : '#D9534F';
+        return '<article class="tb-c3' + (pd ? '' : ' e3-old') + '" style="--c:' + cor + '">' + cab3('PEDIDO', '<span class="e3-mono">' + esc(x.codigo.slice(0, 3) + '-' + x.codigo.slice(3)) + '</span>', alvo ? selo3(alvo) : seloT('SEM', 'etiqueta', 'e3-cz')) +
+          '<div class="tb3-st"><span class="tb3-pill">● ' + esc(x.situacao) + '</span>' + (x.decidido_em ? '<span class="tb3-dica">' + dh(x.decidido_em) + '</span>' : '') + '</div>' +
+          (pd ? (x.alvo_tablet ? '<div class="e3-av ok">🏷 Pela etiqueta: ao liberar, este aparelho vira o <b>TABLET ' + esc(alvo) + '</b>.</div>' : '<div class="e3-av al">⚠ Sem etiqueta: ao liberar, vira um <b>tablet novo</b>. Prefira ler a etiqueta.</div>') : '') +
+          '<div class="tb3-cor"><ul>' + li4('ap', 'APARELHO', esc([x.aparelho, x.sistema, x.navegador].filter(Boolean).join(' · ') || '—')) + li4('rel', 'PEDIDO EM', dh(x.criado_em)) + (pn(x.decidido_por) ? li4('quem', 'DECIDIDO POR', esc(pn(x.decidido_por))) : '') + '</ul></div>' +
+          (pd ? '<div class="tb-ft tb3-ft"><button type="button" class="e3-rej" data-prej="' + x.codigo + '">Rejeitar</button><button type="button" data-ped="' + x.codigo + '">Ver pedido</button><button type="button" class="e3-lib" data-ped="' + x.codigo + '">' + (x.alvo_tablet ? 'Liberar como TABLET ' + esc(alvo) : 'Liberar') + '</button></div>' : '') + '</article>';
+      }
       b.innerHTML = '<h2>Pedidos de liberação ' + (pend.length ? '<span class="pill" style="background:#fff4dc;color:#8a6200">' + pend.length + ' pendente' + (pend.length > 1 ? 's' : '') + '</span>' : '') + '</h2>' +
-        '<p class="dica" style="margin:0 0 8px">Tablets novos mostram um QR Code de pedido. Leia com "Ler QR do tablet" ou abra o pedido aqui. O tablet só entra depois que você liberar.</p>' +
-        (ps.length ? '<div class="tabela-rolar"><table class="tabela"><thead><tr><th>Pedido</th><th>Aparelho</th><th>Pedido em</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' + pend.concat(dec).map(lin).join('') + '</tbody></table></div>' : '<p class="dica">Nenhum pedido ainda.</p>');
+        '<p class="dica" style="margin:0 0 8px">Pelo QR da etiqueta, o pedido já vem com o número do tablet. Pedidos sem etiqueta criariam um tablet novo: prefira rejeitar e ler a etiqueta no aparelho.</p>' +
+        (ps.length ? (pend.length ? '<div class="e3-sec">AGUARDANDO DECISÃO</div><div class="tb-gr2">' + pend.map(card).join('') + '</div>' : '<p class="dica">Nenhum pedido aguardando.</p>') +
+          (dec.length ? '<div class="e3-sec">ÚLTIMOS DECIDIDOS</div><div class="tb-gr2">' + dec.map(card).join('') + '</div>' : '') : '<p class="dica">Nenhum pedido ainda.</p>');
       b.querySelectorAll('[data-ped]').forEach(function (x) { x.addEventListener('click', function () { abrirPedido(x.getAttribute('data-ped')); }); });
+      b.querySelectorAll('[data-prej]').forEach(function (x) { x.addEventListener('click', async function () {
+        if (!(await ui.confirmar('Rejeitar o pedido ' + x.getAttribute('data-prej') + '?', 'O tablet volta a mostrar a tela de pedido. Se ele tem etiqueta, leia a etiqueta no aparelho.', 'Rejeitar', 'Cancelar'))) return;
+        try { var r = await sb.rpc('tablet_pedido_decidir', { p_codigo: x.getAttribute('data-prej'), p_liberar: false }); if (r.error) throw r.error; ui.toast('Pedido rejeitado.', 'ok'); pedidos(); historico(); if (window.CF.avisoPedidos) window.CF.avisoPedidos(); } catch (e) { erro(e); }
+      }); });
     }
     async function abrirPedido(codigo) {
       codigo = String(codigo || '').toUpperCase().replace(/^GOLT-PEDIDO:/, '').replace(/[^A-Z0-9]/g, '');
@@ -597,8 +618,8 @@
     async function modoBox() {
       var b = area.querySelector('#tb-modo'), lig = false;
       try { lig = (await q(sb.from('configuracoes').select('modo_testes_app').limit(1)))[0].modo_testes_app; } catch (e) {}
-      b.innerHTML = '<h2 style="margin:0 0 8px">Modo de testes do app</h2><p class="dica" style="margin:0 0 10px">Com ele ligado, qualquer computador ou celular abre <code>' + esc(urlApp) + '?teste</code> e vê a tela do crachá e os testes com <b>dados fictícios</b> (TEST-01 e TEST-02). Nada é enviado e nenhum dado real aparece.</p>' +
-        '<label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="tb-modo-v"' + (lig ? ' checked' : '') + '> Modo de testes ' + (lig ? 'ligado' : 'desligado') + '</label>';
+      b.style.setProperty('--c', lig ? '#ee7330' : '#8a8486'); b.innerHTML = cab3('DEMONSTRAÇÃO', 'Modo de testes do app', seloT('ESTÁ', lig ? 'ligado' : 'desligado', lig ? 'e3-on' : 'e3-cz')) + '<div class="e3-bx"><p class="dica" style="margin:0 0 10px">Com ele ligado, qualquer computador ou celular abre <code>' + esc(urlApp) + '?teste</code> e vê a tela do crachá e os testes com <b>dados fictícios</b> (TEST-01 e TEST-02). Nada é enviado e nenhum dado real aparece.</p>' +
+        '<label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="tb-modo-v"' + (lig ? ' checked' : '') + '> Modo de testes ' + (lig ? 'ligado' : 'desligado') + '</label></div>';
       b.querySelector('#tb-modo-v').addEventListener('change', async function (e) { try { var r = await sb.rpc('tablet_modo_testes', { p_ligado: e.target.checked }); if (r.error) throw r.error; ui.toast(e.target.checked ? 'Modo de testes ligado.' : 'Modo de testes desligado.', 'ok'); modoBox(); historico(); } catch (er) { ui.toast(api.traduzErro(er), 'erro'); modoBox(); } });
     }
     /* ---------- Histórico ---------- */
@@ -615,9 +636,11 @@
       function pt(id) { return parts.filter(function (x) { return x.id === id; })[0] || {}; }
       function quem(id) { var x = pes.filter(function (y) { return y.id === id; })[0]; return x ? x.nome : '—'; }
       function tbn2(id) { var t = lista.filter(function (x) { return x.id === id; })[0]; return t ? t.nome : '—'; }
-      b.innerHTML = '<h2>Fotos para aprovar · ' + fs.length + '</h2><p class="dica" style="margin:0 0 10px">Tiradas no tablet por um avaliador identificado pelo PIN. "Usar no cadastro" coloca a foto no jovem; "Recusar" descarta.</p><div class="tb-fts">' +
-        fs.map(function (f) { var pa = pt(f.participacao_id); return '<div class="tb-ft"><img src="data:image/jpeg;base64,' + f.imagem + '" alt=""><div><b>' + esc((pa.jovens && pa.jovens.nome) || '—') + '</b><small>' + esc(tbn2(f.tablet_id)) + ' · ' + esc(quem(f.tirada_por)) + ' · ' + new Date(f.tirada_em).toLocaleString('pt-BR') + '</small></div>' +
-          '<div class="tb-ft-b"><button type="button" class="btn" data-fr="' + f.id + '">Recusar</button><button type="button" class="btn btn-pri" data-fa="' + f.id + '">Usar no cadastro</button></div></div>'; }).join('') + '</div>';
+      b.innerHTML = '<h2>Fotos para aprovar · ' + fs.length + '</h2><p class="dica" style="margin:0 0 10px">Tiradas no tablet por um avaliador identificado pelo PIN. "Usar no cadastro" coloca a foto no jovem; "Recusar" descarta.</p><div class="tb-gr2">' +
+        fs.map(function (f) { var pa = pt(f.participacao_id); return '<article class="tb-c3" style="--c:#ee7330">' + cab3('FOTO PARA APROVAR', esc((pa.jovens && pa.jovens.nome) || '—'), selo3(nTb(f.tablet_id))) +
+          '<div class="e3-foto"><img src="data:image/jpeg;base64,' + f.imagem + '" alt="Foto de ' + esc((pa.jovens && pa.jovens.nome) || 'jovem') + '"></div>' +
+          '<div class="tb3-cor"><ul>' + li4('quem', 'TIRADA POR', esc(quem(f.tirada_por))) + li4('rel', 'QUANDO', dh(f.tirada_em)) + '</ul></div>' +
+          '<div class="tb-ft tb3-ft"><button type="button" class="e3-rej" data-fr="' + f.id + '">Recusar</button><button type="button" class="e3-lib" data-fa="' + f.id + '">Usar no cadastro</button></div></article>'; }).join('') + '</div>';
       b.querySelectorAll('[data-fa],[data-fr]').forEach(function (bt) { bt.addEventListener('click', async function () {
         var id = bt.getAttribute('data-fa') || bt.getAttribute('data-fr'), ap = bt.hasAttribute('data-fa'), f = fs.filter(function (x) { return x.id === id; })[0];
         try {
@@ -627,16 +650,25 @@
         } catch (e) { erro(e); }
       }); });
     }
+    var catHist = 'todos';
+    function catDe(h) { var a = ui.normalizar((h.acao || '') + ' ' + (h.detalhe || '')); return /desativ/.test(a) ? 'desat' : /codigo/.test(a) ? 'cod' : /modo|pin/.test(a) ? 'conf' : /liberad|ligad|rejeitad|reativ|pedido/.test(a) ? 'lib' : 'outros'; }
     async function historico() {
       var b = area.querySelector('#tb-hist'), hs = [], pessoas = [];
-      try { hs = await q(sb.from('tablet_historico').select('*').order('em', { ascending: false }).limit(40)); } catch (e) { b.innerHTML = ''; return; }
+      try { hs = await q(sb.from('tablet_historico').select('*').order('em', { ascending: false }).limit(80)); } catch (e) { b.innerHTML = ''; return; }
       try { pessoas = await q(sb.from('perfis').select('id,nome')); } catch (e) {}
       function pn(id) { var x = pessoas.filter(function (p) { return p.id === id; })[0]; return x ? x.nome : (id ? '—' : 'o próprio tablet'); }
       function tn(id) { var t = lista.filter(function (x) { return x.id === id; })[0]; return t ? t.nome : ''; }
       if (filtroHist) hs = hs.filter(function (h) { return h.tablet_id === filtroHist; });
-      b.innerHTML = '<h2>Histórico dos tablets' + (filtroHist ? ' · ' + esc(tn(filtroHist)) + ' <button type="button" class="btn btn-p" id="tb-hist-todos">Ver todos</button>' : '') + '</h2>' + (hs.length ? '<div class="tabela-rolar"><table class="tabela"><thead><tr><th>Quando</th><th>O quê</th><th>Tablet</th><th>Quem</th></tr></thead><tbody>' +
-        hs.map(function (h) { return '<tr><td>' + new Date(h.em).toLocaleString('pt-BR') + '</td><td><b>' + esc(h.acao) + '</b>' + (h.detalhe ? '<br><small class="dica">' + esc(h.detalhe) + '</small>' : '') + '</td><td>' + esc(tn(h.tablet_id)) + '</td><td>' + esc(pn(h.por)) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="dica">Nada registrado ainda.</p>');
+      var CAT = [['todos', 'Todos'], ['lib', 'Liberações'], ['cod', 'Códigos'], ['desat', 'Desativações'], ['conf', 'Configurações'], ['outros', 'Outros']];
+      var CORH = { lib: '#3FA66B', cod: '#ee7330', desat: '#D9534F', conf: '#8a8486', outros: '#8b6fd6' };
+      var vis = catHist === 'todos' ? hs : hs.filter(function (h) { return catDe(h) === catHist; });
+      b.innerHTML = '<h2>Histórico dos tablets' + (filtroHist ? ' · ' + esc(tn(filtroHist)) + ' <button type="button" class="btn btn-p" id="tb-hist-todos">Ver todos</button>' : '') + '</h2>' +
+        '<div class="pt-filtros">' + CAT.map(function (c) { var n = c[0] === 'todos' ? hs.length : hs.filter(function (h) { return catDe(h) === c[0]; }).length; return n || c[0] === 'todos' ? '<button type="button" class="pt-chip' + (catHist === c[0] ? ' on' : '') + '" data-hc="' + c[0] + '">' + c[1] + ' <span class="pt-n">' + n + '</span></button>' : ''; }).join('') + '</div>' +
+        (vis.length ? '<div class="e3-hl">' + vis.map(function (h) { var n = h.tablet_id ? nTb(h.tablet_id) : '';
+          return '<div class="e3-hr" style="--c:' + CORH[catDe(h)] + '">' + (n ? '<span class="e3-ms"><small>TABLET</small><i>' + esc(n) + '</i></span>' : '<span class="e3-ms sis"><small>GERAL</small><i>app</i></span>') +
+            '<div class="e3-ha"><b>' + esc(h.acao) + '</b>' + (h.detalhe ? '<small>' + esc(h.detalhe) + '</small>' : '') + '</div><div class="e3-hq">' + esc(pn(h.por)) + '</div><div class="e3-hw">' + dh(h.em) + '</div></div>'; }).join('') + '</div>' : '<p class="dica">Nada registrado neste filtro.</p>');
       var vt = b.querySelector('#tb-hist-todos'); if (vt) vt.addEventListener('click', function () { filtroHist = null; historico(); });
+      b.querySelectorAll('[data-hc]').forEach(function (x) { x.addEventListener('click', function () { catHist = x.getAttribute('data-hc'); historico(); }); });
     }
     area.querySelector('#tb-qr').addEventListener('click', lerQR);
     area.querySelector('#tb-etq').addEventListener('click', etiquetas);
@@ -667,16 +699,18 @@
       function hm(d) { return d ? new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—'; }
       if (sub === 'conf') {
         var grupos = {}; conf.forEach(function (r) { var k = r.participacao_id + '|' + r.teste_id; (grupos[k] = grupos[k] || []).push(r); });
-        box.innerHTML = '<h2>Resultados recebidos dos tablets</h2>' + subNav + (Object.keys(grupos).length ? Object.keys(grupos).map(function (k) {
+        box.innerHTML = '<h2>Resultados recebidos dos tablets</h2>' + subNav + (Object.keys(grupos).length ? '<div class="tb-gr2">' + Object.keys(grupos).map(function (k) {
           var g = grupos[k];
-          return '<section class="card bloco tb-conf" data-gk="' + k + '"><b>' + esc(nm(g[0])) + ' · ' + esc(tn(g[0].teste_id)) + '</b><p class="dica" style="margin:2px 0 10px">A nota fica parada até a decisão. O processo não pode ser liberado com conflito em aberto.</p><div class="tb-conf-op">' +
+          return '<article class="tb-c3 tb-conf" style="--c:#e0a100" data-gk="' + k + '">' + cab3('⚠ CONFLITO', esc(tn(g[0].teste_id)), seloT(g.length > 2 ? g.length : 'DOIS', 'tablets', 'e3-cz')) + '<div class="e3-av al">A nota fica parada até a decisão. O processo não pode ser liberado com conflito em aberto.</div><div class="tb3-cor"><ul>' + li4('quem', 'JOVEM', esc(nm(g[0]))) + '</ul></div><div class="tb-conf-op e3-ops">' +
             g.map(function (r) { return '<label class="tb-op"><input type="radio" name="op-' + k + '" value="' + r.id + '"><span><b>' + esc(tbn(r.tablet_id)) + '</b><br>começou ' + hm(r.inicio_srv || r.inicio) + (r.inicio_srv ? '' : ' <small>(relógio sem acerto)</small>') + ' · terminou ' + hm(r.fim) + '<br>' + (r.pontos == null ? '—' : r.pontos + ' de ' + r.total + ' pontos') + ' · nota ' + (r.nota == null ? '—' : r.nota) + '</span></label>'; }).join('') +
             '<label class="tb-op"><input type="radio" name="op-' + k + '" value="anular"><span><b>Anular os dois</b><br>o teste fica com a nota mínima</span></label></div>' +
-            '<label class="campo" style="margin-top:10px"><span>Motivo da decisão <span class="obrig">*</span></span><input class="entrada" data-mot maxlength="300"></label><div class="tt-add"><button type="button" class="btn btn-pri" data-decidir="' + k + '">Confirmar decisão</button></div></section>';
-        }).join('') : '<p class="dica">Nenhum conflito. 🎉</p>');
+            '<label class="campo e3-mot"><span>Motivo da decisão <span class="obrig">*</span></span><input class="entrada" data-mot maxlength="300"></label><div class="tb-ft tb3-ft"><button type="button" class="e3-lib" data-decidir="' + k + '">Confirmar decisão</button></div></article>';
+        }).join('') + '</div>' : '<p class="dica">Nenhum conflito. 🎉</p>');
       } else if (sub === 'ref') {
-        box.innerHTML = '<h2>Resultados recebidos dos tablets</h2>' + subNav + (refs.length ? '<div class="tabela-rolar"><table class="tabela"><thead><tr><th>Jovem</th><th>Teste</th><th>Situação</th><th>Justificativa</th><th>Tablet</th></tr></thead><tbody>' +
-          refs.map(function (r) { return '<tr><td>' + esc(nm(r)) + '</td><td>' + esc(tn(r.teste_id)) + '</td><td>' + (NOME[r.situacao] || r.situacao) + '</td><td>' + esc(r.refazer_motivo || r.motivo || '') + '</td><td>' + esc(tbn(r.tablet_id)) + '<br><small class="dica">' + (r.fim ? new Date(r.fim).toLocaleString('pt-BR') : '') + '</small></td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="dica">Nenhum teste refeito.</p>');
+        box.innerHTML = '<h2>Resultados recebidos dos tablets</h2>' + subNav + (refs.length ? '<div class="tb-gr2">' +
+          refs.map(function (r) { var c = COR[r.situacao] || '#8a8486'; return '<article class="tb-c3" style="--c:' + c + '">' + cab3('REFEITO', esc(tn(r.teste_id)), selo3(nTb(r.tablet_id))) +
+            '<div class="tb3-st"><span class="tb3-pill">● ' + (NOME[r.situacao] || r.situacao) + '</span><span class="tb3-dica">' + dh(r.fim) + '</span></div>' +
+            '<div class="tb3-cor"><ul>' + li4('quem', 'JOVEM', esc(nm(r))) + li4('txt', 'JUSTIFICATIVA', esc(r.refazer_motivo || r.motivo || '—')) + '</ul></div></article>'; }).join('') + '</div>' : '<p class="dica">Nenhum teste refeito.</p>');
       }
       box.querySelectorAll('[data-sub]').forEach(function (b) { b.addEventListener('click', function () { box.setAttribute('data-sub', b.getAttribute('data-sub')); resultados(); }); });
       box.querySelectorAll('[data-decidir]').forEach(function (b) { b.addEventListener('click', async function () {
@@ -687,13 +721,18 @@
       }); });
       if (sub !== 'rec') return;
       rs = rs.filter(function (r) { return r.situacao !== 'conflito'; });
-      box.innerHTML = '<h2>Resultados recebidos dos tablets</h2>' + subNav + '<p class="dica" style="margin:0 0 8px">A nota de cada teste entra sozinha no teste do jovem (Avaliar). "Repetido": o jovem já tinha feito o teste, vale o primeiro.</p><div class="tabela-rolar"><table class="tabela"><thead><tr><th>Jovem</th><th>Teste</th><th>Nota</th><th>Pontos</th><th>Tempo</th><th>Situação</th><th>Tablet</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' +
-        rs.map(function (r, i) {
-          return '<tr style="--c:' + (COR[r.situacao] || '#8a8486') + '"><td>' + esc(nm(r)) + '</td><td>' + esc(tn(r.teste_id)) + '</td><td class="num"><b>' + (r.nota == null ? '—' : r.nota) + '</b></td><td class="num">' + (r.pontos == null ? '—' : r.pontos + ' de ' + r.total) + '</td>' +
-            '<td>' + (r.tempo_seg != null ? Math.floor(r.tempo_seg / 60) + ' min ' + (r.tempo_seg % 60) + ' s' : '—') + (r.por_tempo ? ' · <small>terminou por tempo</small>' : '') + '</td>' +
-            '<td><span class="pill" style="background:color-mix(in srgb,' + (COR[r.situacao] || '#8a8486') + ' 15%,transparent);color:' + (COR[r.situacao] || '#8a8486') + '">' + (NOME[r.situacao] || r.situacao) + '</span>' + (r.motivo ? '<br><small class="dica">' + esc(r.motivo) + '</small>' : '') + '</td>' +
-            '<td>' + esc(tbn(r.tablet_id)) + '<br><small class="dica">' + (r.fim ? new Date(r.fim).toLocaleString('pt-BR') : '') + '</small></td><td><button type="button" class="btn btn-p" data-vr="' + i + '">Ver respostas</button></td></tr>';
-        }).join('') + '</tbody></table></div>';
+      var lim = box.getAttribute('data-todos') ? rs.length : 48;
+      function tempo(r) { return r.tempo_seg != null ? Math.floor(r.tempo_seg / 60) + ' min ' + ('0' + (r.tempo_seg % 60)).slice(-2) + ' s' + (r.por_tempo ? ' · terminou por tempo' : '') : '—'; }
+      box.innerHTML = '<h2>Resultados recebidos dos tablets</h2>' + subNav + '<p class="dica" style="margin:0 0 8px">A nota de cada teste entra sozinha no teste do jovem (Avaliar). "Repetido": o jovem já tinha feito o teste, vale o primeiro.</p>' +
+        (rs.length ? '<div class="tb-gr2">' + rs.slice(0, lim).map(function (r, i) { var c = COR[r.situacao] || '#8a8486';
+          return '<article class="tb-c3" style="--c:' + c + '">' + cab3('RESULTADO', esc(tn(r.teste_id)), selo3(nTb(r.tablet_id))) +
+            '<div class="tb3-st"><span class="tb3-pill">● ' + (NOME[r.situacao] || r.situacao) + '</span><span class="tb3-dica">recebido ' + dh(r.recebido_em) + '</span></div>' +
+            '<div class="e3-nota"><b>' + (r.nota == null ? '—' : String(r.nota).replace('.', ',')) + '</b><span>nota · ' + (r.pontos == null ? '—' : r.pontos + ' de ' + r.total + ' pontos') + '</span></div>' +
+            (r.motivo ? '<div class="e3-av al">' + esc(r.motivo) + '</div>' : '') +
+            '<div class="tb3-cor"><ul>' + li4('quem', 'JOVEM', esc(nm(r))) + li4('rel', 'TEMPO', tempo(r)) + '</ul></div>' +
+            '<div class="tb-ft tb3-ft"><button type="button" data-vr="' + i + '">Ver respostas</button></div></article>';
+        }).join('') + '</div>' + (rs.length > lim ? '<div class="tt-add"><button type="button" class="btn" id="tb-res-todos">Mostrar todos (' + rs.length + ')</button></div>' : '') : '<p class="dica">Nenhum resultado fora dos conflitos.</p>');
+      var bt = box.querySelector('#tb-res-todos'); if (bt) bt.addEventListener('click', function () { box.setAttribute('data-todos', '1'); resultados(); });
       box.querySelectorAll('[data-vr]').forEach(function (b) { b.addEventListener('click', function () {
         var r = rs[+b.getAttribute('data-vr')], v = tvs.filter(function (x) { return x.teste_id === r.teste_id && x.versao === r.versao; })[0], est = (v && v.estrutura) || { partes: [] }, M = window.CF.testesMotor;
         var h = '<p style="margin:0 0 10px"><b>' + esc(nm(r)) + '</b> · ' + esc(tn(r.teste_id)) + ' · versão ' + (r.versao || '?') + '<br>Nota <b>' + r.nota + '</b> · ' + r.pontos + ' de ' + r.total + ' pontos · início ' + (r.inicio ? new Date(r.inicio).toLocaleTimeString('pt-BR') : '—') + ' · fim ' + (r.fim ? new Date(r.fim).toLocaleTimeString('pt-BR') : '—') + '</p>' +
@@ -707,7 +746,7 @@
         ui.janela({ titulo: 'Respostas do tablet', largura: 760, corpo: h, botoes: [{ texto: 'Fechar', acao: 'fechar' }] });
       }); });
     }
-    async function carregar(soLista) { try { lista = await q(sb.from('tablets').select('*').order('nome')); await carregarUso(); desenhar(); if (soLista) return; resultados(); historico(); } catch (e) { area.querySelector('#tb-lista').innerHTML = '<div class="aviso aviso-erro">' + esc(api.traduzErro(e)) + '</div>'; } }
+    async function carregar(soLista) { try { lista = await q(sb.from('tablets').select('*').order('nome')); await carregarUso(); desenhar(); if (soLista) return; resultados(); historico(); pedidos(); } catch (e) { area.querySelector('#tb-lista').innerHTML = '<div class="aviso aviso-erro">' + esc(api.traduzErro(e)) + '</div>'; } }
     var buscaTb = '';
     // atualiza sozinho: lista a cada 30 s e o tempo que falta a cada segundo (só com a tela aberta)
     var tAtu = setInterval(function () {

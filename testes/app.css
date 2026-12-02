@@ -496,3 +496,12 @@ button { font-family: inherit; }
 .tm-tabela th:nth-child(3) { text-align: center; }
 .tm-setor header small { display: block; font-size: .85em; opacity: .9; font-weight: 600; }
 .tm-setor header:has(small) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; } .tm-setor header small { flex-basis: auto; }
+/* 4.31.4 · tela do crachá sem cortes: leitor não encolhe, teclado se ajusta à altura */
+.entrada .lt { flex: none; }
+.entrada .painel { overflow: hidden; }
+.entrada .cod { flex: none; }
+.entrada .kb.qw { min-height: 0; justify-content: flex-start; }
+.entrada .kb.qw .kr { min-height: 40px; }
+.entrada .kb.qw .kr button { min-height: 0; }
+@media (orientation: portrait) { .entrada .lt svg { width: min(150px, 15vh); height: min(150px, 15vh); } .entrada .cod span { height: min(78px, 7.5vh); } }
+.entrada .kb.qw { justify-content: safe center; }

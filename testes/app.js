@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  var VERSAO_APP = '1.14.1';
+  var VERSAO_APP = '1.14.3';
   var SB = { url: 'https://nctyfeoifbuloihidabg.supabase.co', chave: 'sb_publishable_PPZ9u2KDQa9UjnWjVBa8fA_oexm1iHh' };
   var app = document.getElementById('app'), M = window.CF.testesMotor, esc = window.CF.ui.esc;
   var LOGO = 'img/gol_dark.png';
@@ -240,10 +240,18 @@
       '<p class="sub" style="font-size:12.5px">O aparelho que estava como ' + esc(info.nome) + ' deixa de funcionar.</p><button type="button" class="bsec" id="etq-v">Voltar</button></div></div>';
     document.getElementById('etq-v').addEventListener('click', function () { telaLigar(); }); ligarInstalar();
     document.getElementById('etq-ped').addEventListener('click', async function () {
-      var seg = await kv.ler('pedidoSegredo');
-      if (!seg) { var b = new Uint8Array(24); crypto.getRandomValues(b); seg = [].map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); await kv.gravar('pedidoSegredo', seg); }
-      try { sessionStorage.removeItem('golt_etq'); } catch (e2) {} try { var inf = await infoAparelho(); await rpc('tablet_pedir_etiqueta', { p_segredo: seg, p_tablet: id, p_aparelho: inf.aparelho, p_sistema: inf.sistema, p_navegador: inf.navegador }); telaLigar('Pedido para ligar como ' + info.nome + '. Aguarde a liberação.'); }
-      catch (e) { aviso('Não foi possível fazer o pedido: ' + e.message, 'erro'); }
+      function novoSegredo() { var b = new Uint8Array(24); crypto.getRandomValues(b); return [].map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+      var seg = await kv.ler('pedidoSegredo') || novoSegredo();
+      try { sessionStorage.removeItem('golt_etq'); } catch (e2) {}
+      try {
+        var inf = await infoAparelho(), args = { p_tablet: id, p_aparelho: inf.aparelho, p_sistema: inf.sistema, p_navegador: inf.navegador };
+        var r = await rpc('tablet_pedir_etiqueta', Object.assign({ p_segredo: seg }, args));
+        if (!r || r.situacao !== 'pendente') {   // o segredo guardado era de um pedido antigo (já liberado ou recusado): faz um pedido novo
+          seg = novoSegredo(); r = await rpc('tablet_pedir_etiqueta', Object.assign({ p_segredo: seg }, args));
+        }
+        await kv.gravar('pedidoSegredo', seg);
+        telaLigar('Pedido para ligar como ' + info.nome + ' enviado. Aguarde a liberação.');
+      } catch (e) { aviso('Não foi possível fazer o pedido: ' + e.message, 'erro'); }
     });
     document.getElementById('etq-pin').addEventListener('click', async function () {
       var avs; try { avs = await rpc('tablet_etiqueta_avaliadores', {}); } catch (e) { aviso('Sem internet agora.', 'erro'); return; }
@@ -282,7 +290,7 @@
     app.innerHTML = '<div class="entrada" style="background:var(--fundo)"><h1>Ligar este tablet</h1><p class="sub">' + esc(msg || 'Na Classificação Final, abra Configurações › Tablets, toque em "Novo código" e digite aqui os 6 números.') + '</p>' + c.html + '<p><button type="button" class="bsec" id="usar-qr">Voltar para o QR Code</button></p></div>';
     c.ligar(); document.getElementById('usar-qr').addEventListener('click', function () { telaLigar(); });
   }
-  async function desligar(msg) { E.chave = null; E.pacote = null; await kv.apagar('chave'); await kv.apagar('pacote'); telaLigar(msg); }
+  async function desligar(msg) { E.chave = null; E.pacote = null; await kv.apagar('chave'); await kv.apagar('pacote'); await kv.apagar('pedidoSegredo'); if (E.etqPendente) { var t = E.etqPendente; E.etqPendente = null; aviso(msg); etiquetaLida(t); return; } telaLigar(msg); }
 
   // 2) Entrada pelo crachá
   var qrStream = null;
@@ -300,7 +308,7 @@
         ui.ok(); E.jovem = j; setTimeout(function () { (precisaConferir(j) ? telaConferir : telaTestes)(); }, 900);
       }, 900);
     } });
-    app.innerHTML = topo('Projeto Gol Testes', (tb.nome || 'Tablet') + (tb.etiqueta ? ' · ' + tb.etiqueta : '')) +
+    app.innerHTML = topo('Projeto Gol Testes', (tb.nome || 'Tablet') + (tb.etiqueta && (tb.nome || '').indexOf(tb.etiqueta) < 0 ? ' · ' + tb.etiqueta : '')) +
       '<div class="entrada"><h1>Olá! Digite o código do seu crachá</h1><p class="sub">' + (E.demo ? '<b style="color:#a54c12">MODO DE TESTES · use TEST-01 ou TEST-02</b>' : 'São 6 caracteres, como no exemplo K7O1-08. Toque nas letras e nos números.') + '</p>' + c.html +
       ('BarcodeDetector' in window && navigator.mediaDevices ? '<div class="qr"><button type="button" class="bsec" id="bqr">📷 Ler o QR Code do crachá</button></div><video class="qr-vid" id="qv" playsinline muted style="display:none"></video>' : '') + '</div>';
     c.ligar(); atualizarStatus();
@@ -857,6 +865,7 @@
     if (tEtq) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }   // o endereço do app fica limpo (instalação e atalho)
     E.chave = await kv.ler('chave'); E.pacote = (await kv.ler('pacote')) || null; E.ultimaSinc = await kv.ler('ultimaSinc');
     if (!E.chave) { if (tEtq) etiquetaLida(tEtq); else telaLigar(); return; }
+    if (tEtq) E.etqPendente = tEtq;   // se este tablet tiver sido apagado ou desativado, a etiqueta lida é usada logo em seguida
     if (tEtq) setTimeout(function () { var tb = (E.pacote && E.pacote.tablet) || {}; aviso('Este tablet já está ligado' + (tb.nome ? ' como ' + tb.nome : '') + '. Para trocar, use o modo avaliador.'); }, 1500);
     if (!(await retomarAndamento())) telaEntrada();
     baixar(true).then(function (ok) { if (ok && !emTeste && !E.jovem) telaEntrada(); }); enviar();

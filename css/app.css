@@ -2072,3 +2072,37 @@ html[data-tema="escuro"] .tb-st.tb-app { color: #c9bff5; }
 .tb3-ft { background: #f7f3f1; }
 .tb-gr2 { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)) !important; } @media (max-width: 420px) { .tb-gr2 { grid-template-columns: 1fr !important; } .tb3-cor li b.mail { font-size: 9.5px; } }
 @media (min-width: 901px) { .tb-kp { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* 4.31.4 · todas as abas de Tablets no padrão das etiquetas */
+.tb3-t small.e3-k { display: block; font-size: 9.5px; font-weight: 800; letter-spacing: .12em; color: #cfc7c7; }
+.e3-mono { font: 800 18px ui-monospace, Menlo, monospace; letter-spacing: .06em; }
+.e3-sv { width: auto; min-width: 62px; padding: 0 10px; } .e3-sv i { font: 800 13px Poppins, sans-serif !important; letter-spacing: .02em; }
+.e3-sv.e3-cz { background: #3a3232; color: #cfc7c7; box-shadow: inset 0 0 0 1px #5a4f4f; } .e3-sv.e3-cz small { color: #a49b9b; }
+.e3-sv.e3-ok { background: #24402f; color: #8fe0ad; box-shadow: none; } .e3-sv.e3-ok small { color: #a7cdb5; }
+.e3-sv.e3-al { background: #4a3a12; color: #ffd47a; box-shadow: none; } .e3-sv.e3-al small { color: #d9c08a; }
+.e3-av { margin: 8px 12px 0 16px; padding: 8px 10px; border-radius: 10px; font-size: 12px; } .e3-av.ok { background: #fdeee3; color: #8a3d10; } .e3-av.al { background: #fff4dc; color: #7a5200; }
+.tb3-cor li b.e3-b { white-space: normal; overflow: visible; }
+.e3-sec { font-size: 12px; font-weight: 800; letter-spacing: .06em; color: var(--texto-3); margin: 16px 0 8px; }
+.e3-old { opacity: .85; }
+.tb3-ft .e3-lib { color: #2f7a4c; } .tb3-ft .e3-rej { color: #a83a36; }
+.e3-nota { display: flex; align-items: baseline; gap: 10px; margin: 10px 12px 0 16px; padding: 10px 12px; border-radius: 12px; background: #f7f3f1; }
+.e3-nota b { font: 800 30px Poppins, sans-serif; color: var(--c); line-height: 1; } .e3-nota span { font-size: 12px; color: var(--texto-2); }
+.e3-ops { padding: 0 12px 0 16px; display: flex; flex-direction: column; gap: 8px; }
+.e3-ops .tb-op { margin: 0; }
+.e3-mot { margin: 10px 12px 10px 16px !important; }
+.e3-foto { margin: 10px 12px 0 16px; border-radius: 12px; overflow: hidden; background: #efe9e5; aspect-ratio: 4 / 3; } .e3-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.e3-hl { display: flex; flex-direction: column; gap: 8px; }
+.e3-hr { display: flex; align-items: center; gap: 12px; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 8px 12px 8px 14px; position: relative; overflow: hidden; }
+.e3-hr::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+.e3-ms { flex: none; width: 46px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #f08a4b, #e0631f); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #1b1111; }
+.e3-ms small { font-size: 6.5px; font-weight: 800; letter-spacing: .14em; color: #3a1a0a; } .e3-ms i { font: 800 15px ui-monospace, Menlo, monospace; font-style: normal; line-height: 1; }
+.e3-ms.sis { background: #2d2626; color: #f4f1ef; } .e3-ms.sis small { color: #cfc7c7; } .e3-ms.sis i { font: 800 10px Poppins, sans-serif; }
+.e3-ha { flex: 1; min-width: 0; } .e3-ha b { display: block; font-size: 13px; } .e3-ha small { font-size: 11.5px; color: var(--texto-2); }
+.e3-hq { width: 170px; font-size: 12px; color: var(--texto-2); } .e3-hw { width: 110px; text-align: right; font-size: 12px; color: var(--texto-3); }
+@media (max-width: 640px) { .e3-hr { flex-wrap: wrap; } .e3-hq, .e3-hw { width: auto; text-align: left; } .e3-hq { margin-left: 58px; } }
+.e3-g2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; } .e3-col { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 900px) { .e3-g2 { grid-template-columns: 1fr; } }
+.e3-bx { padding: 12px 14px 14px 16px; font-size: 13px; }
+.e3-bx .tb-qr ol { margin: 0; } .e3-bx .tb-qr li { margin-bottom: 6px; }
+.e3-cb { flex: none; background: rgba(255,255,255,.08); color: #f4f1ef; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 8px 12px; font: 700 12.5px Poppins, sans-serif; cursor: pointer; } .e3-cb:hover { background: rgba(255,255,255,.16); }
+.e3-ha b::first-letter { text-transform: uppercase; }
