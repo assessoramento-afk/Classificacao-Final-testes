@@ -92,14 +92,14 @@
     }
     area.querySelector('#cfg-cards').innerHTML =
       '<section class="grupo"><h2>Cadastros</h2><p class="dica">Empresas, Comunidades Kolping e Escolas e Avaliadores agora ficam em <a href="#/cadastros">Cadastros</a>.' + (pend ? ' <b>' + pend + (pend === 1 ? ' pessoa aguardando' : ' pessoas aguardando') + ' aprovação.</b>' : '') + '</p></section>' +
-      '<section class="grupo"><h2>Banco de testes</h2><div class="cards-cfg">' +
+      '<section class="grupo"><h2>Banco de testes</h2><div class="cards-cfg" style="--k:\'CONFIGURAÇÕES\'">' +
         card('areas', 'area', 'Áreas', resumoBanco.areas) + card('testes', 'teste', 'Testes', resumoBanco.testes) + card('competencias', 'comp', 'Competências', resumoBanco.competencias) + card('materiais', 'mat', 'Materiais', resumoBanco.materiais) + card('qualidade', 'nota', 'Qualidade', 'Checklists, aprovação e publicação dos testes') + '</div></section>' +
-      '<section class="grupo"><h2>Padrões do sistema</h2><div class="cards-cfg">' +
+      '<section class="grupo"><h2>Padrões do sistema</h2><div class="cards-cfg" style="--k:\'CONFIGURAÇÕES\'">' +
         card('notas', 'nota', 'Notas de corte', cfg ? 'Aprovado ' + fmt(cfg.corte_aprovado) + ' · Backup ' + fmt(cfg.corte_backup) : '') +
         '</div></section>' +
-      '<section class="grupo"><h2>Documentos</h2><div class="cards-cfg">' +
+      '<section class="grupo"><h2>Documentos</h2><div class="cards-cfg" style="--k:\'CONFIGURAÇÕES\'">' +
         card('agradecimento', 'agr', 'Texto do agradecimento', 'Página 2 do PDF do processo') + card('email-acomp', 'mail', 'E-mail do acompanhamento', 'Texto do botão "Preparar e-mail"') + card('termo', 'termo', 'Termo de consentimento', 'Texto do jovem e do responsável') + card('modelos', 'modelo', 'Modelos de documentos', 'Padrão de cada documento impresso') + '</div></section>' +
-      '<section class="grupo"><h2>Sistema</h2><div class="cards-cfg">' +
+      '<section class="grupo"><h2>Sistema</h2><div class="cards-cfg" style="--k:\'CONFIGURAÇÕES\'">' +
         (window.CF.perm && window.CF.perm.dono() ? card('permissoes', 'perm', 'Permissões', 'O que cada pessoa da equipe e as empresas podem fazer' + (pend ? ' · ' + pend + ' aguardando liberação' : ''), pend || '') : '') +
         (window.CF.perm && window.CF.perm.dono() ? card('integracoes', 'integ', 'Integrações', (window.CF_CONFIG || {}).agendaAtiva ? 'Google Drive e Google Agenda' : 'Google Drive', '') : '') +
         card('feriados', 'fer', 'Feriados e eventos', 'Feriados, pontos facultativos e Calendário Estadual') +
