@@ -547,11 +547,14 @@
       contaAba('ped', pend.length || null); var kp0 = area.querySelector('#tb-kp'); kp0.setAttribute('data-ped', pend.length); var kb = kp0.querySelector('[data-kped] b'); if (kb) kb.textContent = pend.length;
       if (dec.some(function (x) { return x.decidido_por; })) { try { pes = await q(sb.from('perfis').select('id,nome')); } catch (e) {} }
       function pn(id) { var x = pes.filter(function (p) { return p.id === id; })[0]; return x ? x.nome : ''; }
+      var porAlvo = {}; pend.forEach(function (x) { if (x.alvo_tablet) porAlvo[x.alvo_tablet] = (porAlvo[x.alvo_tablet] || 0) + 1; });
       function card(x) {
         var alvo = x.alvo_tablet ? nTb(x.alvo_tablet) || '?' : (x.situacao === 'liberado' && x.tablet_id ? nTb(x.tablet_id) : ''), pd = x.situacao === 'pendente';
         var cor = pd ? (x.alvo_tablet ? '#ee7330' : '#e0a100') : x.situacao === 'liberado' ? '#3FA66B' : '#D9534F';
         return '<article class="tb-c3' + (pd ? '' : ' e3-old') + '" style="--c:' + cor + '">' + cab3('PEDIDO', '<span class="e3-mono">' + esc(x.codigo.slice(0, 3) + '-' + x.codigo.slice(3)) + '</span>', alvo ? selo3(alvo) : seloT('SEM', 'etiqueta', 'e3-cz')) +
           '<div class="tb3-st"><span class="tb3-pill">● ' + esc(x.situacao) + '</span>' + (x.decidido_em ? '<span class="tb3-dica">' + dh(x.decidido_em) + '</span>' : '') + '</div>' +
+          (pd && x.alvo_tablet && porAlvo[x.alvo_tablet] > 1 ? '<div class="e3-av al">⚠ ' + porAlvo[x.alvo_tablet] + ' pedidos para o TABLET ' + esc(alvo) + '. Libere só o do aparelho com essa etiqueta e rejeite os outros.</div>' : '') +
+          (pd && x.alvo_tablet && (lista.filter(function (t) { return t.id === x.alvo_tablet && t.ativo && t.ligado_em; })[0]) ? '<div class="e3-av al">⚠ O TABLET ' + esc(alvo) + ' já está ligado em outro aparelho.</div>' : '') +
           (pd ? (x.alvo_tablet ? '<div class="e3-av ok">🏷 Pela etiqueta: ao liberar, este aparelho vira o <b>TABLET ' + esc(alvo) + '</b>.</div>' : '<div class="e3-av al">⚠ Sem etiqueta: ao liberar, vira um <b>tablet novo</b>. Prefira ler a etiqueta.</div>') : '') +
           '<div class="tb3-cor"><ul>' + li4('ap', 'APARELHO', esc([x.aparelho, x.sistema, x.navegador].filter(Boolean).join(' · ') || '—')) + li4('rel', 'PEDIDO EM', dh(x.criado_em)) + (pn(x.decidido_por) ? li4('quem', 'DECIDIDO POR', esc(pn(x.decidido_por))) : '') + '</ul></div>' +
           (pd ? '<div class="tb-ft tb3-ft"><button type="button" class="e3-rej" data-prej="' + x.codigo + '">Rejeitar</button><button type="button" data-ped="' + x.codigo + '">Ver pedido</button><button type="button" class="e3-lib" data-ped="' + x.codigo + '">' + (x.alvo_tablet ? 'Liberar como TABLET ' + esc(alvo) : 'Liberar') + '</button></div>' : '') + '</article>';
@@ -574,11 +577,12 @@
       if (p.situacao !== 'pendente') { ui.toast('Este pedido já foi ' + p.situacao + '.', 'erro'); return; }
       var prox = 'TABLET ' + ('0' + (lista.length + 1)).slice(-2), alvo = p.alvo_tablet ? lista.filter(function (x) { return x.id === p.alvo_tablet; })[0] || { nome: 'tablet da etiqueta' } : null;
       function opcoesAlvo() {
-        var ord = lista.slice().sort(function (a, b) { var ga = a.ativo && !a.ligado_em ? 0 : 1, gb = b.ativo && !b.ligado_em ? 0 : 1; return ga - gb || String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true }); });
-        return '<option value="">Escolha o tablet…</option>' + ord.map(function (x) { var st = !x.ativo ? 'desativado' : !x.ligado_em ? 'aguardando ligar' : 'já ligado'; return '<option value="' + x.id + '">' + esc(x.nome) + ' · ' + st + (x.modelo ? ' · ' + esc(String(x.modelo).replace(/^Samsung\s+Galaxy\s+/i, '')) : '') + '</option>'; }).join('');
+        var ord = lista.slice().sort(function (a, b) { var ga = !a.ativo ? 2 : a.ligado_em ? 1 : 0, gb = !b.ativo ? 2 : b.ligado_em ? 1 : 0; return ga - gb || String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true }); });
+        return '<option value="">Escolha o tablet…</option>' + ord.map(function (x) { var st = !x.ativo ? 'desativado' : !x.ligado_em ? 'aguardando ligar' : '⚠ já ligado em outro aparelho'; return '<option value="' + x.id + '">' + esc(x.nome) + ' · ' + st + (x.modelo ? ' · ' + esc(String(x.modelo).replace(/^Samsung\s+Galaxy\s+/i, '')) : '') + '</option>'; }).join('');
       }
       var jp = ui.janela({ titulo: '📱 Pedido de liberação de tablet', largura: 480,
         corpo: '<div class="et-res"><div><span>Pedido</span><p><b>' + esc(p.codigo.slice(0, 3) + '-' + p.codigo.slice(3)) + '</b></p></div><div><span>Aparelho</span><p>' + esc(p.aparelho || '—') + (p.sistema ? ' · ' + esc(p.sistema) : '') + '</p></div><div><span>Navegador</span><p>' + esc(p.navegador || '—') + '</p></div><div><span>Pedido feito</span><p>' + new Date(p.criado_em).toLocaleString('pt-BR') + '</p></div></div>' +
+          (alvo && alvo.ativo && alvo.ligado_em ? '<div class="e3-av al" style="margin:12px 0 0">⚠ O <b>' + esc(alvo.nome) + '</b> já está ligado em outro aparelho. Liberar vai desligar esse aparelho.</div>' : '') +
           (alvo ? '<div class="et-alvo">🏷 Pedido feito pela <b>etiqueta</b> do <b>' + esc(alvo.nome) + '</b>. Ao liberar, este aparelho passa a ser o ' + esc(alvo.nome) + ' e o aparelho anterior deixa de funcionar.</div><input type="hidden" id="pd-nome" value="' + esc(alvo.nome) + '"><input type="hidden" id="pd-et" value="' + esc(alvo.etiqueta || '') + '">' :
           '<div class="e3-av al" style="margin:12px 0 0">⚠ Pedido sem etiqueta. Escolha qual tablet é este aparelho.</div>' +
           '<label class="campo" style="margin-top:12px"><span>Este aparelho é o</span><select class="entrada" id="pd-alvo">' + opcoesAlvo() + '</select></label>' +
@@ -591,8 +595,13 @@
             try {
               var selA = f.querySelector('#pd-alvo'), novo = f.querySelector('#pd-novo'), pAlvo = null;
               if (!alvo) { if (novo && novo.checked) pAlvo = null; else { pAlvo = selA && selA.value; if (!pAlvo) { ui.toast('Escolha qual tablet é este aparelho (ou marque "É um tablet novo").', 'erro'); return false; } } }
-              var argsD = { p_codigo: p.codigo, p_liberar: true, p_nome: f.querySelector('#pd-nome').value, p_etiqueta: f.querySelector('#pd-et').value.replace(/[^0-9A-Za-z]/g, '').toUpperCase(), p_imei: lerId(f).imei, p_serie: lerId(f).serie, p_email: lerId(f).email };
+              var argsD = { p_codigo: p.codigo, p_liberar: true, p_nome: (f.querySelector('#pd-nome') || {}).value, p_etiqueta: ((f.querySelector('#pd-et') || {}).value || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(), p_imei: lerId(f).imei, p_serie: lerId(f).serie, p_email: lerId(f).email };
               if (pAlvo) argsD.p_alvo = pAlvo;
+              var tid = p.alvo_tablet || pAlvo, tl = tid && lista.filter(function (x) { return x.id === tid; })[0];
+              if (tl && tl.ativo && tl.ligado_em) {   // 4.31.7 · o número já está ligado em outro aparelho
+                var ult = tl.ultima_conexao ? new Date(tl.ultima_conexao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') : '—';
+                if (!(await ui.confirmar(tl.nome + ' já está ligado em outro aparelho', 'Último uso: ' + ult + '. Liberar este pedido vai DESLIGAR o aparelho que hoje é o ' + tl.nome + '. Só confirme se o aparelho antigo foi trocado, formatado ou o app foi reinstalado.', 'Liberar e desligar o antigo', 'Cancelar'))) return false;
+              }
               var r = await sb.rpc('tablet_pedido_decidir', argsD); if (r.error) throw r.error;
               ui.toast('Tablet liberado. Ele entra sozinho em alguns segundos.', 'ok'); carregar(); pedidos(); historico(); if (window.CF.avisoPedidos) window.CF.avisoPedidos(); return true; } catch (e) { ui.toast(api.traduzErro(e), 'erro'); return false; } } }] });
       var je = jp && jp.elemento;
@@ -778,7 +787,7 @@
       if (!x.ativo) return ['Desativado', 'nao', '#8a8486'];
       if (!x.ligado_em) return ['Aguardando ligar', 'neu', '#e0a100'];
       if (x.pendentes > 0) return ['Envio pendente', 'neu', '#ee7330'];
-      if (x.ultima_conexao && (Date.now() - new Date(x.ultima_conexao)) > 7 * 864e5) return ['Desatualizado', 'nao', '#D9534F'];
+      if (x.ultima_conexao && (Date.now() - new Date(x.ultima_conexao)) > 7 * 864e5) return ['Sem conexão', 'nao', '#D9534F'];
       return ['Pronto', 'ok', '#3FA66B'];
     }
     var filtroTb = 'todos'; try { filtroTb = localStorage.getItem('cf_tb_filtro') || 'todos'; } catch (e) {}
@@ -817,25 +826,23 @@
       try { if (ps.length) (await q(sb.from('participacoes').select('id, jovens(nome)').in('id', ps))).forEach(function (r) { nomesUso[r.id] = (r.jovens || {}).nome || ''; }); } catch (e) {}
       try { if (ts.length) (await q(sb.from('testes').select('id, nome').in('id', ts))).forEach(function (r) { testesUso[r.id] = r.nome; }); } catch (e) {}
     }
-    function grupo(x) { var s = situacao(x)[0]; return s === 'Pronto' ? 'prontos' : s === 'Desativado' ? 'desativados' : s === 'Desatualizado' ? 'desatualizados' : s === 'Aguardando ligar' ? 'aguardando' : 'pendentes'; }
+    function grupo(x) { var s = situacao(x)[0]; return s === 'Pronto' ? 'prontos' : s === 'Desativado' ? 'desativados' : s === 'Sem conexão' ? 'desatualizados' : s === 'Aguardando ligar' ? 'aguardando' : 'pendentes'; }
     function quando(d) { if (!d) return '—'; var t = new Date(d), h = new Date(); var ontem = new Date(h); ontem.setDate(h.getDate() - 1);
       var hm = t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       return t.toDateString() === h.toDateString() ? 'hoje ' + hm : t.toDateString() === ontem.toDateString() ? 'ontem ' + hm : t.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + hm; }
     function desenhar() {
       var box = area.querySelector('#tb-lista');
-      var cont = { todos: lista.length, prontos: 0, aguardando: 0, pendentes: 0, desatualizados: 0, desativados: 0 }; lista.forEach(function (x) { cont[grupo(x)]++; });
+      var cont = { todos: lista.length, prontos: 0, aguardando: 0, pendentes: 0, desatualizados: 0, desativados: 0 }; lista.forEach(function (x) { cont[grupo(x)]++; }); cont.app = lista.filter(appAntigo).length;
       contaAba('lista', lista.length);
       var kp = area.querySelector('#tb-kp'), nPed = +(kp.getAttribute('data-ped') || 0);
-      kp.innerHTML = [['prontos', 'prontos', '#3FA66B'], ['aguardando', 'aguardando ligar', '#e0a100'], ['pendentes', 'com envio pendente', '#ee7330'], ['desatualizados', 'desatualizados', '#D9534F'], ['desativados', 'desativados', '#8a8486']].map(function (k) {
+      kp.innerHTML = [['prontos', 'prontos', '#3FA66B'], ['aguardando', 'aguardando ligar', '#e0a100'], ['pendentes', 'com envio pendente', '#ee7330'], ['desatualizados', 'sem conexão (7 dias)', '#D9534F'], ['app', 'app desatualizado', '#8b6fd6'], ['desativados', 'desativados', '#8a8486']].map(function (k) {
         return '<button type="button" class="tb-k" data-kf="' + k[0] + '" style="--c:' + k[2] + '"><b>' + cont[k[0]] + '</b><span>' + k[1] + '</span></button>'; }).join('') +
-        '<button type="button" class="tb-k" data-kped="1" style="--c:#ee7330"><b>' + nPed + '</b><span>pedidos aguardando</span></button>' +
-        (lista.filter(appAntigo).length ? '<div class="tb-k tb-k-app" style="--c:#8b6fd6"><b>' + lista.filter(appAntigo).length + '</b><span>com app desatualizado · v' + esc(window.CF_CONFIG.versaoAppTablet) + ' é a atual</span></div>' : '');
+        '';
       kp.querySelectorAll('[data-kf]').forEach(function (b) { b.addEventListener('click', function () { filtroTb = b.getAttribute('data-kf'); try { localStorage.setItem('cf_tb_filtro', filtroTb); } catch (e) {} irAba('lista'); desenhar(); }); });
-      kp.querySelector('[data-kped]').addEventListener('click', function () { irAba('ped'); });
       if (!lista.length) { box.innerHTML = '<section class="card bloco"><p class="dica">Nenhum tablet cadastrado ainda. Use "Ler QR do tablet" (o tablet mostra o QR ao abrir o app) ou "Cadastrar com código".</p></section>'; return; }
       var bus = ui.normalizar(buscaTb || '');
-      var vis = lista.filter(function (x) { return (filtroTb === 'todos' || grupo(x) === filtroTb) && (!bus || ui.normalizar([x.nome, x.etiqueta, x.imei, x.numero_serie, x.email_conta, x.modelo].join(' ')).indexOf(bus) >= 0); });
-      var NF = [['todos', 'Todos'], ['prontos', 'Prontos'], ['aguardando', 'Aguardando ligar'], ['pendentes', 'Envio pendente'], ['desatualizados', 'Desatualizados'], ['desativados', 'Desativados']];
+      var vis = lista.filter(function (x) { return (filtroTb === 'todos' || (filtroTb === 'app' ? appAntigo(x) : grupo(x) === filtroTb)) && (!bus || ui.normalizar([x.nome, x.etiqueta, x.imei, x.numero_serie, x.email_conta, x.modelo].join(' ')).indexOf(bus) >= 0); });
+      var NF = [['todos', 'Todos'], ['prontos', 'Prontos'], ['aguardando', 'Aguardando ligar'], ['pendentes', 'Envio pendente'], ['desatualizados', 'Sem conexão'], ['app', 'App desatualizado'], ['desativados', 'Desativados']];
       box.innerHTML = '<div class="pt-filtros tb-fl"><input class="entrada" type="search" id="tb-busca" placeholder="Buscar por nome, IMEI, série ou e-mail" value="' + esc(buscaTb || '') + '">' +
         NF.map(function (f) { return '<button type="button" class="pt-chip' + (filtroTb === f[0] ? ' on' : '') + '" data-tbf="' + f[0] + '">' + f[1] + ' <span class="pt-n">' + cont[f[0]] + '</span></button>'; }).join('') + '</div>' +
         (vis.length ? '<div class="tb-gr2">' + vis.map(function (x) {
@@ -902,7 +909,7 @@
       var j = ui.janela({ titulo: 'Imprimir etiquetas', largura: 560, confirmarDescarte: false,
         corpo: '<p class="dica" style="margin:0 0 8px">Etiqueta de 94 × 46 mm · folha A4 com 12 (2 colunas × 6 linhas) e linhas de corte. Papel adesivo A4 (pode ser papel foto). Na impressão, escolha <b>tamanho real (100%)</b>. O QR Code abre o app no tablet (instalar e ligar).</p>' +
           '<label style="font-weight:700"><input type="checkbox" id="et-todos" checked> Todos os tablets</label><div class="et-l">' +
-          lista.map(function (x) { return '<label><input type="checkbox" class="et-c" value="' + x.id + '" checked> ' + esc(x.nome) + (x.etiqueta ? ' · ' + esc(x.etiqueta) : '') + '</label>'; }).join('') + '</div>',
+          lista.map(function (x) { return '<label><input type="checkbox" class="et-c" value="' + x.id + '" checked> ' + esc(x.nome) + (x.etiqueta && String(x.nome).indexOf(x.etiqueta) < 0 ? ' · ' + esc(x.etiqueta) : '') + ' <small class="et-st">' + (!x.ativo ? 'desativado' : x.ligado_em ? 'ligado' : 'aguardando ligar') + '</small></label>'; }).join('') + '</div>',
         botoes: [{ texto: 'Cancelar', acao: 'fechar' }, { texto: 'Gerar etiquetas', principal: true, aoClicar: function (f) {
           var ids = [].map.call(f.querySelectorAll('.et-c:checked'), function (c) { return c.value; });
           if (!ids.length) { ui.toast('Escolha pelo menos um tablet.', 'erro'); return false; }
