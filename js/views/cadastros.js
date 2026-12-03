@@ -47,6 +47,7 @@
         '<button type="button" class="btn btn-' + corAba + '" id="b-novo">' + ui.icone(aba === 'avaliadores' ? 'link' : 'mais', 17) + esc(BOTOES[aba]) + '</button></header>' +
         '<div id="aba"><div class="girando" style="margin:30px auto"></div></div>';
       var alvo = area.querySelector('#aba');
+      ui.seletorVisao(area, 'cad-' + aba, 'cards');
       var fn = { empresas: abaEmpresas, avaliadores: abaAvaliadores, areas: abaAreas, testes: abaTestes, competencias: abaCompetencias, materiais: abaMateriais }[aba];
       fn(alvo, area.querySelector('#b-novo'), ctx).catch(function (e) {
         erro(e); alvo.innerHTML = '<div class="aviso aviso-erro">' + ui.icone('alerta', 18) + '<span>Não foi possível carregar. ' + esc(api.traduzErro(e)) + '</span></div>';
@@ -83,15 +84,13 @@
       });
       var box = alvo.querySelector('#lista');
       if (!itens.length) { box.innerHTML = vazio(lista.length ? 'Nenhuma empresa encontrada.' : 'Nenhuma empresa cadastrada ainda. Use "Nova empresa".'); return; }
-      box.innerHTML = '<div class="card tabela-card"><table class="tabela"><thead><tr><th>Empresa</th><th>CNPJ</th><th>Contato</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' +
-        itens.map(function (e) {
-          var contato = [ui.titulo(e.responsavel), e.telefone_responsavel || e.telefone, e.cidade ? ui.titulo(e.cidade) + (e.uf ? '/' + e.uf : '') : null].filter(Boolean).join(' · ') || '—';
-          return '<tr><td><div class="cel-empresa"><span class="logo-mini" data-logo="' + esc(e.logo_path || '') + '">' + (e.logo_path ? '' : 'SEM LOGO') + '</span>' +
-            '<div><b>' + esc(ui.titulo(e.nome_fantasia)) + '</b><small>' + esc(ui.titulo(e.razao_social)) + '</small></div></div></td>' +
-            '<td class="num">' + esc(ui.formatarCNPJ(e.cnpj)) + '</td><td>' + esc(contato) + '</td>' +
-            '<td>' + ui.pill(e.ativa ? 'Ativa' : 'Inativa', e.ativa ? 'sim' : 'nao') + '</td>' +
-            '<td><div class="acoes"><button type="button" class="btn btn-p" data-editar="' + e.id + '">Editar</button></div></td></tr>';
-        }).join('') + '</tbody></table></div>';
+      box.innerHTML = ui.grade(itens.map(function (e) {
+          var cont = [ui.titulo(e.responsavel), e.telefone_responsavel || e.telefone].filter(Boolean).join(' · ');
+          return ui.card({ cor: e.ativa ? '#3FA66B' : '#8a8486', lead: '<span class="logo-mini cv-logo" data-logo="' + esc(e.logo_path || '') + '">' + (e.logo_path ? '' : 'SEM LOGO') + '</span>',
+            kicker: 'EMPRESA', titulo: esc(ui.titulo(e.nome_fantasia)), sub: esc(ui.titulo(e.razao_social)), selo: ['SITUAÇÃO', e.ativa ? 'ativa' : 'inativa', e.ativa ? '' : 'cz'],
+            corpo: [['lista', 'CNPJ', esc(ui.formatarCNPJ(e.cnpj))], ['pessoa', 'CONTATO', esc(cont)], ['local', 'CIDADE', esc(e.cidade ? ui.titulo(e.cidade) + (e.uf ? '/' + e.uf : '') : '')]],
+            acoes: '<button type="button" class="btn btn-p" data-editar="' + e.id + '">Editar</button>' });
+        }));
       box.querySelectorAll('[data-logo]').forEach(function (el) {
         var c = el.getAttribute('data-logo'); if (!c) return;
         dados.empresas.urlLogo(c).then(function (url) { if (url) el.innerHTML = '<img src="' + esc(url) + '" alt="">'; });
@@ -356,14 +355,14 @@
       });
       var box = alvo.querySelector('#lista');
       if (!itens.length) { box.innerHTML = vazio('Nenhuma pessoa encontrada.'); fotos(bp); return; }
-      box.innerHTML = '<div class="card tabela-card"><table class="tabela"><thead><tr><th>Pessoa</th><th>E-mail</th><th>Perfil</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' +
-        itens.map(function (p) {
+      box.innerHTML = ui.grade(itens.map(function (p) {
           var perfil = NOMES_PERFIL[p.perfil] + (p.perfil === 'empresa' ? ' · ' + nomeEmpresa(p.empresa_id) : '');
-          var situ = !p.ativo ? (p.aprovado ? 'Desativado' : 'Recusado') : 'Ativo';
-          return '<tr><td><div class="cel-pessoa">' + avatarHTML(p) + '<b>' + esc(p.nome || '(sem nome)') + (p.id === eu ? ' <span class="voce">(você)</span>' : '') + '</b></div></td>' +
-            '<td>' + esc(p.email) + '</td><td>' + esc(perfil) + '</td><td>' + ui.pill(situ, p.ativo ? 'sim' : 'nao') + '</td>' +
-            '<td><div class="acoes">' + (p.id === eu ? '' : '<button type="button" class="btn btn-p" data-editar="' + esc(p.id) + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-excluir-p="' + esc(p.id) + '">Excluir</button>') + '</div></td></tr>';
-        }).join('') + '</tbody></table></div>';
+          var situ = !p.ativo ? (p.aprovado ? 'Desativado' : 'Recusado') : 'Ativo', emp = p.perfil === 'empresa';
+          return ui.card({ cor: !p.ativo ? '#8a8486' : emp ? '#8b6fd6' : '#3FA66B', lead: avatarHTML(p).replace('class="avatar"', 'class="avatar cv-av"'),
+            kicker: 'PESSOA' + (p.id === eu ? ' · VOCÊ' : ''), titulo: esc(p.nome || '(sem nome)'), selo: ['PERFIL', emp ? 'empresa' : 'equipe', emp ? 'roxo' : ''],
+            pills: ui.pill(situ, p.ativo ? 'sim' : 'nao'), corpo: [['email', 'E-MAIL', esc(p.email)], ['pessoa', 'PERFIL', esc(perfil)]],
+            acoes: p.id === eu ? '' : '<button type="button" class="btn btn-p" data-editar="' + esc(p.id) + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-excluir-p="' + esc(p.id) + '">Excluir</button>' });
+        }));
       box.querySelectorAll('[data-editar]').forEach(function (b) {
         b.addEventListener('click', function () { formPessoa(lista.filter(function (p) { return p.id === b.getAttribute('data-editar'); })[0]); });
       });
@@ -431,12 +430,12 @@
       var itens = b.areas.filter(function (a) { return (a.ativa || f.inativos) && (!f.texto || ui.normalizar(a.nome).indexOf(f.texto) >= 0); });
       var box = alvo.querySelector('#lista');
       if (!itens.length) { box.innerHTML = vazio('Nenhuma área encontrada.'); return; }
-      box.innerHTML = '<div class="card tabela-card"><table class="tabela"><thead><tr><th>Ordem</th><th>Área</th><th>Testes</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' +
-        itens.map(function (a) {
+      box.innerHTML = ui.grade(itens.map(function (a) {
           var n = b.testes.filter(function (t) { return t.area_id === a.id && t.ativo; }).length;
-          return '<tr><td class="num">' + a.ordem + '</td><td><b>' + esc(a.nome) + '</b></td><td class="num">' + n + '</td><td>' + ui.pill(a.ativa ? 'Ativa' : 'Inativa', a.ativa ? 'sim' : 'nao') + '</td>' +
-            '<td><div class="acoes"><button type="button" class="btn btn-p" data-editar="' + a.id + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-excluir="' + a.id + '">Excluir</button></div></td></tr>';
-        }).join('') + '</tbody></table></div>';
+          return ui.card({ cor: a.ativa ? '#3FA66B' : '#8a8486', kicker: 'ÁREA · ORDEM ' + a.ordem, titulo: esc(a.nome), selo: ['ORDEM', a.ordem, a.ativa ? '' : 'cz'],
+            pills: ui.pill(a.ativa ? 'Ativa' : 'Inativa', a.ativa ? 'sim' : 'nao'), corpo: [['lista', 'TESTES', n + ' teste' + (n === 1 ? '' : 's')]],
+            acoes: '<button type="button" class="btn btn-p" data-editar="' + a.id + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-excluir="' + a.id + '">Excluir</button>' });
+        }));
       box.querySelectorAll('[data-editar]').forEach(function (bt) {
         bt.addEventListener('click', function () { formArea(b.areas.filter(function (a) { return a.id === bt.getAttribute('data-editar'); })[0]); });
       });
@@ -514,13 +513,13 @@
       }).sort(function (x, y) { return x.nome.localeCompare(y.nome, 'pt-BR'); });
       var box = alvo.querySelector('#lista');
       if (!itens.length) { box.innerHTML = vazio('Nenhum teste encontrado.'); return; }
-      box.innerHTML = '<div class="card tabela-card"><table class="tabela"><thead><tr><th>Teste</th><th>Área</th><th>Competências</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' +
-        itens.map(function (t) {
+      box.innerHTML = ui.grade(itens.map(function (t) {
           var a = areaDe(t), n = comps(t);
           var situ = !t.ativo ? ui.pill('Inativo', 'nao') : (!n ? ui.pill('Sem vínculo', 'off') : ui.pill('Ativo', 'sim') + (t.padrao ? ' ' + ui.pill('Padrão', 'neu') : ''));
-          return '<tr><td><b>' + esc(t.nome) + '</b></td><td>' + (a ? '<span class="tag-area">' + esc(a.nome) + '</span>' : ui.pill('sem área', 'off')) + '</td><td class="num">' + n + '</td><td>' + situ + '</td>' +
-            '<td><div class="acoes"><button type="button" class="btn btn-p" data-editar="' + t.id + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-excluir="' + t.id + '">Excluir</button></div></td></tr>';
-        }).join('') + '</tbody></table></div>';
+          return ui.card({ cor: !t.ativo ? '#8a8486' : !n ? '#e0a100' : '#3FA66B', kicker: 'TESTE' + (a ? ' · ' + esc(a.nome) : ''), titulo: esc(t.nome), selo: ['TABLET', t.tablet ? 'sim' : 'não', t.tablet ? '' : 'cz'],
+            pills: situ, corpo: [['lista', 'ÁREA', a ? esc(a.nome) : 'sem área'], ['pessoa', 'COMPETÊNCIAS', n + ' competência' + (n === 1 ? '' : 's')]],
+            acoes: '<button type="button" class="btn btn-p" data-editar="' + t.id + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-excluir="' + t.id + '">Excluir</button>' });
+        }));
       box.querySelectorAll('[data-editar]').forEach(function (bt) { bt.addEventListener('click', function () { ed.formTeste(estado.b.testes.filter(function (t) { return t.id === bt.getAttribute('data-editar'); })[0]); }); });
       box.querySelectorAll('[data-excluir]').forEach(function (bt) { bt.addEventListener('click', function () { ed.excluirTeste(estado.b.testes.filter(function (t) { return t.id === bt.getAttribute('data-excluir'); })[0]); }); });
     }
@@ -542,13 +541,12 @@
       var itens = (b.materiais || []).filter(function (m) { return (m.ativo || f.inativos) && (!f.texto || ui.normalizar(m.nome).indexOf(f.texto) >= 0); });
       var box = alvo.querySelector('#lista');
       if (!itens.length) { box.innerHTML = vazio((b.materiais || []).length ? 'Nenhum material encontrado.' : 'Nenhum material cadastrado ainda. Use "Novo material", ou cadastre direto no teste.'); return; }
-      box.innerHTML = '<div class="card tabela-card"><table class="tabela"><thead><tr><th>Material</th><th>Unidade</th><th>Usado em</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' +
-        itens.map(function (m) {
+      box.innerHTML = ui.grade(itens.map(function (m) {
           var u = usos(m.id);
-          return '<tr><td><b>' + esc(m.nome) + '</b></td><td>' + esc(m.unidade) + '</td><td>' + (u.length ? esc(u.length + ' teste' + (u.length > 1 ? 's' : '')) : '<span class="dica">nenhum teste</span>') + '</td>' +
-            '<td>' + ui.pill(m.ativo ? 'Ativo' : 'Inativo', m.ativo ? 'sim' : 'nao') + '</td>' +
-            '<td><div class="acoes"><button type="button" class="btn btn-p" data-editar="' + m.id + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-excluir="' + m.id + '">Excluir</button></div></td></tr>';
-        }).join('') + '</tbody></table></div>';
+          return ui.card({ cor: m.ativo ? '#3FA66B' : '#8a8486', kicker: 'MATERIAL', titulo: esc(m.nome), selo: ['SITUAÇÃO', m.ativo ? 'ativo' : 'inativo', m.ativo ? '' : 'cz'],
+            corpo: [['lista', 'UNIDADE', esc(m.unidade)], ['relogio', 'USADO EM', u.length ? u.length + ' teste' + (u.length > 1 ? 's' : '') : 'nenhum teste']],
+            acoes: '<button type="button" class="btn btn-p" data-editar="' + m.id + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-excluir="' + m.id + '">Excluir</button>' });
+        }));
       box.querySelectorAll('[data-editar]').forEach(function (bt) { bt.addEventListener('click', function () { form(b.materiais.filter(function (m) { return m.id === bt.getAttribute('data-editar'); })[0]); }); });
       box.querySelectorAll('[data-excluir]').forEach(function (bt) { bt.addEventListener('click', function () { excluir(b.materiais.filter(function (m) { return m.id === bt.getAttribute('data-excluir'); })[0]); }); });
     }
@@ -607,13 +605,13 @@
       var box = alvo.querySelector('#lista');
       if (!itens.length) { box.innerHTML = vazio('Nenhuma competência encontrada.'); return; }
       function nomeQual(id) { var q = b.qualificacoes.filter(function (x) { return x.id === id; })[0]; return q ? q.nome : ''; }
-      box.innerHTML = '<div class="card tabela-card"><table class="tabela"><thead><tr><th>Competência</th><th>Qualificação-chave</th><th>Testes</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' +
-        itens.map(function (c) {
+      box.innerHTML = ui.grade(itens.map(function (c) {
           var n = nTestes(c.id);
           var situ = !c.ativa ? ui.pill('Inativa', 'nao') : (n ? ui.pill('Ativa', 'sim') : ui.pill('Sem vínculo', 'off'));
-          return '<tr><td><b>' + esc(c.nome) + '</b></td><td>' + esc(nomeQual(c.qualificacao_id)) + '</td><td class="num">' + n + '</td><td>' + situ + '</td>' +
-            '<td><div class="acoes"><button type="button" class="btn btn-p" data-editar="' + c.id + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-excluir="' + c.id + '">Excluir</button></div></td></tr>';
-        }).join('') + '</tbody></table></div>';
+          return ui.card({ cor: !c.ativa ? '#8a8486' : n ? '#3FA66B' : '#e0a100', kicker: 'COMPETÊNCIA', titulo: esc(c.nome), selo: ['TESTES', n, c.ativa ? '' : 'cz'],
+            pills: situ, corpo: [['pessoa', 'QUALIFICAÇÃO-CHAVE', esc(nomeQual(c.qualificacao_id))]],
+            acoes: '<button type="button" class="btn btn-p" data-editar="' + c.id + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-excluir="' + c.id + '">Excluir</button>' });
+        }));
       box.querySelectorAll('[data-editar]').forEach(function (bt) {
         bt.addEventListener('click', function () { formCompetencia(b.competencias.filter(function (c) { return c.id === bt.getAttribute('data-editar'); })[0]); });
       });

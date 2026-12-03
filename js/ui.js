@@ -248,6 +248,43 @@
   }
   function maiusculas(t) { return t == null ? t : String(t).toLocaleUpperCase('pt-BR'); }
 
-  window.CF.ui = { maiusculas: maiusculas, titulo: titulo, pill: pill, normalizar: normalizar, soNumeros: soNumeros, formatarCNPJ: formatarCNPJ, cnpjValido: cnpjValido,
+
+  /* 4.31.9 · cards em todo o sistema + seletor Cards | Lista */
+  var CV_IC = { pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    lista: '<path d="M4 7h16M4 12h16M4 17h10"/>', relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    local: '<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>', doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>', fone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>' };
+  function visao(chave, padrao) { try { return localStorage.getItem('cf_vis_' + chave) || padrao || 'cards'; } catch (e) { return padrao || 'cards'; } }
+  // coloca o seletor no título da tela e liga o modo (cards ou lista) em tudo o que estiver dentro de raiz
+  function seletorVisao(raiz, chave, padrao) {
+    if (!raiz) return;
+    var m = visao(chave, padrao); raiz.setAttribute('data-vis', m); raiz.setAttribute('data-vis-chave', chave);
+    var cab = raiz.querySelector('header.cabecalho') || raiz.querySelector('.pt-topo'); if (!cab) return;
+    var vs = cab.querySelector('.cv-vs');
+    if (!vs) {
+      vs = document.createElement('div'); vs.className = 'cv-vs'; vs.setAttribute('role', 'group'); vs.setAttribute('aria-label', 'Modo de exibição');
+      vs.innerHTML = '<button type="button" data-vis="cards"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Cards</button>' +
+        '<button type="button" data-vis="lista"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Lista</button>';
+      var bt = [].filter.call(cab.children, function (x) { return x.matches('.botoes-topo, .btn, button, a.btn'); })[0]; if (bt) { cab.insertBefore(vs, bt); vs.classList.add('cv-vs-antes'); } else cab.appendChild(vs);
+      vs.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-vis]'); if (!b) return; var nv = b.getAttribute('data-vis'), ch = raiz.getAttribute('data-vis-chave');
+        try { localStorage.setItem('cf_vis_' + ch, nv); } catch (e) {}
+        raiz.setAttribute('data-vis', nv); vs.querySelectorAll('[data-vis]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-vis') === nv); x.setAttribute('aria-pressed', x.getAttribute('data-vis') === nv); });
+      });
+    }
+    vs.querySelectorAll('[data-vis]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-vis') === m); x.setAttribute('aria-pressed', x.getAttribute('data-vis') === m); });
+  }
+  // um card no padrão das etiquetas. o = { cor, lead (html), kicker, titulo, sub, selo: [rótulo, valor, classe], pills (html), extra (html), corpo: [[ícone, rótulo, valor-html]], acoes (html dos botões), attrs }
+  function card(o) {
+    var lead = o.lead != null ? o.lead : '<img src="assets/img/gol_dark.png" alt="">';
+    var selo = o.selo ? '<span class="tb3-selo cv-selo ' + (o.selo[2] || '') + '"><small>' + esc(o.selo[0]) + '</small><i>' + o.selo[1] + '</i></span>' : '';
+    var corpo = (o.corpo || []).filter(Boolean).map(function (x) { return '<li' + (x[3] ? ' class="' + x[3] + '"' : '') + '><svg viewBox="0 0 24 24">' + (CV_IC[x[0]] || CV_IC.lista) + '</svg><div><em>' + esc(x[1]) + '</em><b class="e3-b">' + (x[2] == null || x[2] === '' ? '—' : x[2]) + '</b></div></li>'; }).join('');
+    return '<article class="tb-c3 cv" style="--c:' + (o.cor || '#8a8486') + '"' + (o.attrs || '') + '><div class="tb3-cab">' + lead + '<div class="tb3-t">' + (o.kicker ? '<small class="e3-k">' + o.kicker + '</small>' : '') + '<b>' + o.titulo + '</b>' + (o.sub ? '<small class="cv-sub">' + o.sub + '</small>' : '') + '</div>' + selo + '</div>' +
+      (o.pills ? '<div class="tb3-st cv-st">' + o.pills + '</div>' : '') + (o.extra || '') +
+      (corpo ? '<div class="tb3-cor"><ul>' + corpo + '</ul></div>' : '') + (o.acoes ? '<div class="tb-ft tb3-ft cv-ac">' + o.acoes + '</div>' : '') + '</article>';
+  }
+  function grade(cards) { return '<div class="tb-gr2 cv-grade">' + cards.join('') + '</div>'; }
+  function avatarIni(nome, cor) { return '<span class="cv-av"' + (cor ? ' style="border-color:' + cor + '"' : '') + '>' + esc(iniciais(nome || '?')) + '</span>'; }
+
+  window.CF.ui = { visao: visao, seletorVisao: seletorVisao, card: card, grade: grade, avatarIni: avatarIni, maiusculas: maiusculas, titulo: titulo, pill: pill, normalizar: normalizar, soNumeros: soNumeros, formatarCNPJ: formatarCNPJ, cnpjValido: cnpjValido,
     formatarTelefone: formatarTelefone, executar: executar, logo: logo, esc: esc, icone: icone, toast: toast, janela: janela, confirmar: confirmar, ligarVerSenha: ligarVerSenha, campoSenha: campoSenha, iniciais: iniciais };
 })();

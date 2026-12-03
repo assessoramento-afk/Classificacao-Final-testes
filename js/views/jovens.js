@@ -182,16 +182,16 @@
         }).join('') + '</div>' +
         '<div class="barra"><label class="busca">' + ui.icone('busca', 17) + '<span class="sr">Buscar</span><input type="search" id="jv-busca" placeholder="Buscar por nome ou código" value="' + esc(st.busca) + '"></label>' +
           '<label class="marcar-linha"><input type="checkbox" id="jv-inc"' + (st.incompletos ? ' checked' : '') + '> Só incompletos' + (incompletos ? ' (' + incompletos + ')' : '') + '</label></div>' +
-        (lista.length ? '<div class="card tabela-card"><table class="tabela tabela-jovens"><thead><tr><th>Nº</th><th>Jovem</th><th>Código</th><th>Convocação</th><th>Cadastro</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' +
-          lista.map(function (x) {
+        (lista.length ? ui.grade(lista.map(function (x) {
             var i = idade(x.jovem.nascimento), f = faltas(x);
-            return '<tr><td class="num">' + (daTurma.indexOf(x) + 1) + '</td><td><div class="cel-j">' + fotoHTML(x.jovem) + '<div><b>' + esc(x.jovem.nome) + '</b><small>' + esc(NOME_G[x.jovem.genero] || '') + (i != null ? ' · ' + i + ' anos' : '') + '</small></div></div></td>' +
-              '<td><span class="cod">' + esc(x.codigo) + '</span></td><td>' + (x.convocacao ? D.completa(x.convocacao) : '—') + '</td>' +
-              '<td>' + (f.length ? f.map(function (y) { return ui.pill(y, 'off'); }).join(' ') : ui.pill('Completo', 'sim')) + (contagem[x.jovem_id] > 1 ? ' ' + ui.pill(contagem[x.jovem_id] + 'º processo', 'neu') : '') + '</td>' +
-              '<td><div class="acoes"><button type="button" class="btn btn-p" data-termo="' + x.id + '" title="Imprimir termo">🖨</button>' + (aberto ? '<button type="button" class="btn btn-p" data-editar="' + x.id + '">Editar</button>' : '') +
-                ((p.situacao === 'montagem' || p.situacao === 'andamento') && window.CF.perm.pode('cadastros_remover') ? '<button type="button" class="btn btn-p btn-perigo" data-remover="' + x.id + '">Tirar do processo</button>' : '') + '</div></td></tr>';
-          }).join('') + '</tbody></table></div>' : '<div class="card vazio">' + (st.busca ? 'Nenhum jovem encontrado.' : 'Nenhum jovem nesta turma ainda.' + (aberto ? ' Use "Novo jovem" ou "Importar lista".' : '')) + '</div>');
-      carregarFotos(box);
+            return ui.card({ cor: f.length ? '#e0a100' : '#3FA66B', lead: fotoHTML(x.jovem, 'cv-av'), kicker: 'JOVEM · Nº ' + ('0' + (daTurma.indexOf(x) + 1)).slice(-2), titulo: esc(x.jovem.nome),
+              sub: esc(NOME_G[x.jovem.genero] || '') + (i != null ? ' · ' + i + ' anos' : ''), selo: ['CRACHÁ', esc(x.codigo), 'cod'],
+              pills: (f.length ? f.map(function (y) { return ui.pill(y, 'off'); }).join(' ') : ui.pill('Completo', 'sim')) + (contagem[x.jovem_id] > 1 ? ' ' + ui.pill(contagem[x.jovem_id] + 'º processo', 'neu') : ''),
+              corpo: [['cal', 'CONVOCAÇÃO', x.convocacao ? D.completa(x.convocacao) : '—']],
+              acoes: '<button type="button" class="btn btn-p" data-termo="' + x.id + '" title="Imprimir termo">🖨</button>' + (aberto ? '<button type="button" class="btn btn-p" data-editar="' + x.id + '">Editar</button>' : '') +
+                ((p.situacao === 'montagem' || p.situacao === 'andamento') && window.CF.perm.pode('cadastros_remover') ? '<button type="button" class="btn btn-p btn-perigo" data-remover="' + x.id + '">Tirar do processo</button>' : '') });
+          })) : '<div class="card vazio">' + (st.busca ? 'Nenhum jovem encontrado.' : 'Nenhum jovem nesta turma ainda.' + (aberto ? ' Use "Novo jovem" ou "Importar lista".' : '')) + '</div>');
+      carregarFotos(box); ui.seletorVisao(box, 'jovens-proc', 'cards');
       box.querySelectorAll('[data-turma]').forEach(function (b) { b.addEventListener('click', function () { st.turma = b.getAttribute('data-turma'); desenhar(); }); });
       box.querySelector('#jv-inc').addEventListener('change', function (e) { st.incompletos = e.target.checked; desenhar(); });
       var bb = box.querySelector('#jv-busca');
@@ -590,6 +590,7 @@
       '<div class="botoes-topo">' + (window.CF.perm.pode('cadastros_historico') ? '<button type="button" class="btn" id="tj-hx">⬇ Histórico geral (Excel)</button><button type="button" class="btn" id="tj-hp">⬇ Histórico geral (PDF)</button>' : '') +
       '<button type="button" class="btn btn-pri" id="tj-novo">' + ui.icone('mais', 17) + 'Novo jovem</button></div></header>' +
       '<div class="pt-chips" id="tj-abas" role="group" aria-label="Momento do jovem"></div><div class="barra"><label class="busca">' + ui.icone('busca', 17) + '<span class="sr">Buscar</span><input type="search" id="tj-busca" placeholder="Buscar por nome" title="A busca procura em todas as abas"></label></div><div id="tj"><div class="girando" style="margin:30px auto"></div></div>';
+    ui.seletorVisao(area, 'jovens-banco', 'cards');
     var js = [], parts = [], ag = null;
     try { var r = await Promise.all([dados.jovens.todos(), dados.jovens.todasParticipacoes(), dados.agenda.carregarTudo()]); js = r[0]; parts = r[1]; ag = r[2]; }
     catch (e) { erro(e); return; }
@@ -620,13 +621,15 @@
       if (aba === 'repetidos') itens.sort(function (a, b) { return ui.normalizar(a.nome).localeCompare(ui.normalizar(b.nome)); });
       var box = area.querySelector('#tj');
       if (!itens.length) { box.innerHTML = '<div class="card vazio">' + (js.length ? 'Nenhum jovem encontrado.' : 'Nenhum jovem cadastrado ainda. Os jovens são cadastrados dentro de cada processo.') + '</div>'; return; }
-      box.innerHTML = '<div class="card tabela-card"><table class="tabela jov-tab"><thead><tr><th>Jovem</th><th>Nascimento</th><th>Processos</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' +
-        itens.slice(0, 300).map(function (j) {
-          var n = parts.filter(function (x) { return x.jovem_id === j.id; }).length, i = idade(j.nascimento);
-          return '<tr><td><div class="cel-j">' + fotoHTML(j) + '<div><b>' + esc(j.nome) + '</b>' + (j.provisorio ? '<span class="jov-rep jov-prov" title="Cadastrado no tablet pelo avaliador. Complete o cadastro.">● Provisório</span>' : '') + (repetido(j) ? '<span class="jov-rep" title="Existe outro cadastro com o mesmo nome">⚠ Possível repetido</span>' : '') + (faltaCpf(j) ? '<span class="jov-rep jov-cpf" title="O Profiling Empresas exige CPF">Falta CPF</span>' : '') +
-            corrDe(j).map(function (c) { return '<span class="jov-rep jov-corr" title="Pedido pelo tablet em ' + new Date(c.criado_em).toLocaleString('pt-BR') + '">⚠ Pediu correção: ' + esc((c.campos || []).map(function (x) { return NOMEC[x] || x; }).join(', ')) + ' <button type="button" class="btn btn-p jov-resolver" data-corr="' + c.id + '">Resolver</button></span>'; }).join('') + '<small>' + esc(NOME_G[j.genero] || '') + (i != null ? ' · ' + i + ' anos' : '') + '<span class="jov-nasc">' + (j.nascimento ? ' · ' + String(j.nascimento).slice(8, 10) + '/' + String(j.nascimento).slice(5, 7) + '/' + String(j.nascimento).slice(0, 4) : '') + '</span></small></div></div></td>' +
-            '<td>' + (j.nascimento ? D.completa(j.nascimento) : '—') + '</td><td class="num">' + n + '</td><td><span class="pill" style="background:color-mix(in srgb,' + mom[j.id].cor + ' 15%,transparent);color:' + mom[j.id].cor + '">' + esc(ui.titulo(mom[j.id].txt)) + '</span>' + (busca && aba !== 'todos' && mom[j.id].m !== aba ? ' <small class="dica">(' + (mom[j.id].m === 'passou' ? 'em Já passaram' : 'em Ainda não passaram') + ')</small>' : '') + '</td><td><div class="acoes"><button type="button" class="btn btn-p" data-ed="' + j.id + '">Editar</button><button type="button" class="btn btn-p" data-hist="' + j.id + '">Histórico</button>' + (window.CF.perm.pode('cadastros_historico') ? '<button type="button" class="btn btn-p" data-hpdf="' + j.id + '" title="Histórico deste jovem em PDF">⬇ PDF</button>' : '') + '</div></td></tr>';
-        }).join('') + '</tbody></table></div>' + (itens.length > 300 ? '<p class="dica">Mostrando os 300 primeiros. Use a busca para encontrar outros.</p>' : '');
+      box.innerHTML = ui.grade(itens.slice(0, 300).map(function (j) {
+          var n = parts.filter(function (x) { return x.jovem_id === j.id; }).length, i = idade(j.nascimento), bd = (j.provisorio ? '<span class="jov-rep jov-prov" title="Cadastrado no tablet pelo avaliador. Complete o cadastro.">● Provisório</span>' : '') + (repetido(j) ? '<span class="jov-rep" title="Existe outro cadastro com o mesmo nome">⚠ Possível repetido</span>' : '') + (faltaCpf(j) ? '<span class="jov-rep jov-cpf" title="O Profiling Empresas exige CPF">Falta CPF</span>' : '') +
+            corrDe(j).map(function (c) { return '<span class="jov-rep jov-corr" title="Pedido pelo tablet em ' + new Date(c.criado_em).toLocaleString('pt-BR') + '">⚠ Pediu correção: ' + esc((c.campos || []).map(function (x) { return NOMEC[x] || x; }).join(', ')) + ' <button type="button" class="btn btn-p jov-resolver" data-corr="' + c.id + '">Resolver</button></span>'; }).join('');
+          return ui.card({ cor: mom[j.id].cor, lead: fotoHTML(j, 'cv-av'), kicker: 'BANCO DE JOVENS', titulo: esc(j.nome), sub: esc(NOME_G[j.genero] || ''),
+            selo: ['IDADE', i != null ? i : '—'], pills: '<span class="pill" style="background:color-mix(in srgb,' + mom[j.id].cor + ' 15%,transparent);color:' + mom[j.id].cor + '">' + esc(ui.titulo(mom[j.id].txt)) + '</span>' + (busca && aba !== 'todos' && mom[j.id].m !== aba ? ' <small class="dica">(' + (mom[j.id].m === 'passou' ? 'em Já passaram' : 'em Ainda não passaram') + ')</small>' : ''),
+            extra: bd ? '<div class="cv-tags cv-rep">' + bd + '</div>' : '',
+            corpo: [['cal', 'NASCIMENTO', j.nascimento ? D.completa(j.nascimento) : '—'], ['lista', 'PROCESSOS', String(n)]],
+            acoes: '<button type="button" class="btn btn-p" data-ed="' + j.id + '">Editar</button><button type="button" class="btn btn-p" data-hist="' + j.id + '">Histórico</button>' + (window.CF.perm.pode('cadastros_historico') ? '<button type="button" class="btn btn-p" data-hpdf="' + j.id + '" title="Histórico deste jovem em PDF">⬇ PDF</button>' : '') });
+        })) + (itens.length > 300 ? '<p class="dica">Mostrando os 300 primeiros. Use a busca para encontrar outros.</p>' : '');
       carregarFotos(box);
       box.querySelectorAll('[data-corr]').forEach(function (b) { b.addEventListener('click', async function (e) {
         e.stopPropagation();

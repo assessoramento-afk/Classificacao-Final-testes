@@ -109,20 +109,22 @@
         }).join('') + '</div>' +
         '<div class="barra"><label class="busca">' + ui.icone('busca', 17) + '<span class="sr">Buscar</span><input type="search" id="cl-busca" placeholder="Buscar jovem" value="' + esc(st.busca) + '"></label>' +
           '<select class="entrada sel-f" id="cl-turma"><option value="">Todas as turmas</option>' + Object.keys(turmas).map(function (id) { return '<option value="' + id + '"' + (st.turma === id ? ' selected' : '') + '>' + esc(turmas[id]) + '</option>'; }).join('') + '</select></div>' +
-        (lista.length ? '<div class="tabela-rolar"><table class="rk"><thead><tr><th>Pos.</th><th>Jovem</th><th>Nota final</th><th>Áreas</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' +
-          lista.map(function (j) {
+        (lista.length ? ui.grade(lista.map(function (j) {
             var mot = j.motivo && j.situacao !== 'incompleto' ? textoMotivo(j.motivo, j.genero) : (j.situacao === 'reprovado' ? 'Nota final abaixo de ' + corteTxt(p.corte_backup) : '');
             var det = j.situacao === 'desistencia' && j.desistencia && j.desistencia !== 'FALTOU' ? ' · ' + j.desistencia.toLowerCase() : (j.situacao === 'desistencia' && !j.observacao ? ' · faltou' : '');
-            return '<tr style="--c:' + COR[j.situacao] + '"><td class="pos">' + (j.posicao ? j.posicao + 'º' : '—') + '</td>' +
-              '<td class="nm"><b>' + esc(j.nome) + '</b><small>' + esc(j.turma + ' · ' + j.codigo) + '</small></td>' +
-              '<td><div class="nf"><span>' + notaHTML(j, js) + '</span>' + (j.empate ? '<span class="empate">empate</span>' : '') + (j.nota != null ? '<i><em style="width:' + Math.round(j.nota * 20) + '%"></em></i>' : '') + '</div>' + (j.situacao === 'incompleto' ? '<small class="dica">' + j.lancadas + ' de ' + j.total + ' notas</small>' : '') + '</td>' +
-              '<td class="ar">' + areas.map(function (a) { var v = (j.areas || {})[a]; return v == null ? '' : '<span><b>' + esc(a.slice(0, 3)) + '</b> ' + n2(v) + '</span>'; }).join(' ') + '</td>' +
-              '<td><span class="sit">' + textoSituacao(j.situacao, j.genero) + '</span>' + (mot ? '<span class="mot">' + esc(mot + det) + (j.motivo_por ? ' · por ' + esc(j.motivo_por.split(' ')[0]) : '') + '</span>' : '') + '</td>' +
-              '<td class="ac"><a class="btn btn-p" href="#/processos/' + procId + '/ficha/' + j.participacao_id + '">Ficha</a>' +
-                (podeCorrigir && j.situacao !== 'desistencia' ? '<button type="button" class="btn btn-p" data-corr="' + j.participacao_id + '">✏️ Corrigir nota</button>' : '') + (podeMotivo && j.situacao !== 'desistencia' || (podeMotivo && j.motivo === 'desistiu') ? '<button type="button" class="btn btn-p" data-mot="' + j.participacao_id + '">Motivo</button>' : '') + '</td></tr>';
-          }).join('') + '</tbody></table></div>' : '<div class="card vazio">Nenhum jovem nesse filtro.</div>') +
+            var ars = areas.filter(function (a) { return (j.areas || {})[a] != null; });
+            return ui.card({ cor: COR[j.situacao], lead: '<span class="cv-pos' + (j.posicao === 1 ? ' ouro' : '') + '"><small>POS.</small>' + (j.posicao ? j.posicao + 'º' : '—') + '</span>',
+              kicker: esc(j.turma), titulo: esc(j.nome), sub: esc(j.codigo), selo: ['NOTA FINAL', notaHTML(j, js), 'nota'],
+              pills: '<span class="tb3-pill">● ' + textoSituacao(j.situacao, j.genero) + '</span>' + (j.empate ? ' <span class="empate">empate</span>' : '') + (j.situacao === 'incompleto' ? ' <small class="dica">' + j.lancadas + ' de ' + j.total + ' notas</small>' : ''),
+              extra: (mot ? '<div class="e3-av al">' + esc(mot + det) + (j.motivo_por ? ' · por ' + esc(j.motivo_por.split(' ')[0]) : '') + '</div>' : '') +
+                (ars.length ? '<div class="cv-bars">' + ars.map(function (a) { var v = j.areas[a]; return '<div class="cv-br"><span>' + esc(a) + '</span><i style="--w:' + Math.round(v * 20) + '%"></i><b>' + n2(v) + '</b></div>'; }).join('') + '</div>' : ''),
+              corpo: ars.length ? [['lista', 'ÁREAS', ars.map(function (a) { return esc(a.slice(0, 3)) + ' <b>' + n2(j.areas[a]) + '</b>'; }).join(' · '), 'cv-solista']] : [],
+              acoes: '<a class="btn btn-p" href="#/processos/' + procId + '/ficha/' + j.participacao_id + '">Ficha</a>' +
+                (podeCorrigir && j.situacao !== 'desistencia' ? '<button type="button" class="btn btn-p" data-corr="' + j.participacao_id + '">✏️ Corrigir nota</button>' : '') + (podeMotivo && j.situacao !== 'desistencia' || (podeMotivo && j.motivo === 'desistiu') ? '<button type="button" class="btn btn-p" data-mot="' + j.participacao_id + '">Motivo</button>' : '') });
+          })) : '<div class="card vazio">Nenhum jovem nesse filtro.</div>') +
         '<p class="dica">Ordem: aprovados, backups, reprovados e desistências; em cada faixa, da maior para a menor nota. Notas iguais até a 3ª casa decimal ficam empatadas na mesma posição.</p>' +
         '<section class="card bloco" id="cl-drive"><h2 style="font-size:16px;margin:0">Arquivos no Drive</h2><p class="dica" style="margin:0">Carregando…</p></section>';
+      ui.seletorVisao(area.querySelector('#cl'), 'classificacao', 'lista');
       ligar();
       area.querySelectorAll('[data-corr]').forEach(function (b) { b.addEventListener('click', function () { corrigir(b.getAttribute('data-corr')); }); });
     }

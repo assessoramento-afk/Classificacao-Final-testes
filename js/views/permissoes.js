@@ -13,7 +13,7 @@
 
   window.CF.telas = window.CF.telas || {};
   window.CF.telas.permissoes = async function (area) {
-    var st = { secao: '', busca: '', sensiveis: false, verExcecoes: false, canal: 0 }, base, alter = {}, funcsAtual = [], colsAtual = [], MS = {};
+    var st = { secao: '', busca: '', sensiveis: false, verExcecoes: false, canal: 0, abertas: {} }, base, alter = {}, funcsAtual = [], colsAtual = [], MS = {};
     area.innerHTML = '<a class="voltar" href="#/config">← Configurações</a><div id="pm"><div class="girando" style="margin:30px auto"></div></div>';
     var box = area.querySelector('#pm');
     async function carregar() {
@@ -56,7 +56,7 @@
 
       function cab(c) {
         if (c.tipo === 'emp') return '<th class="pm-perf"><div class="pm-pes"><span class="pm-av" style="background:#3557e0">EM</span><b>Empresas</b><small>perfil · ' + empresas.length + ' pessoa(s)</small>' +
-          '<button type="button" class="btn btn-p pm-exc" id="pm-exc">' + (st.verExcecoes ? 'Ocultar exceções' : 'Exceções por empresa') + '</button></div></th>';
+          '</div></th>';
         var p = c.p, tot = base.funcoes.filter(function (f) { return f.chave !== 'permissoes'; }), on = tot.filter(function (f) { return valor(f, p); }).length;
         return '<th class="' + (c.tipo === 'pe' ? 'pm-perf' : '') + '"><div class="pm-pes"><span class="pm-av">' + esc(ui.iniciais(p.nome)) + '</span><b>' + esc(p.nome) + '</b>' +
           '<small>' + esc(c.tipo === 'pe' ? (p.empresa || 'empresa') : (p.perfil === 'admin' ? 'Administrador' : 'Equipe')) + '</small>' +
@@ -86,6 +86,32 @@
         var ver = liv.filter(ehVer);
         if (ver.length && on.length === ver.length && on.every(ehVer)) return 1;
         return -1;   // ajuste fino (personalizado)
+      }
+      /* ---------- 4.31.9 · cards: um por pessoa, funções agrupadas por seção ---------- */
+      function cardsPerm(fs, cs) {
+        var secs = []; fs.forEach(function (f) { if (secs.indexOf(f.secao) < 0) secs.push(f.secao); });
+        var porSec = secs.map(function (sc) { return fs.filter(function (f) { return f.secao === sc; }); });
+        var tot = base.funcoes.filter(function (f) { return f.chave !== 'permissoes'; });
+        return '<div class="pmc-grade">' + cs.map(function (c, ci) {
+          var emp = c.tipo !== 'p', dono = c.tipo === 'p' && String(c.p.email).toLowerCase() === 'coordenacao@kolping-sp.org.br';
+          var nome = c.tipo === 'emp' ? 'EMPRESAS · padrão' : c.p.nome, sub = c.tipo === 'emp' ? 'vale para todas as empresas · ' + empresas.length + ' pessoa(s)' : c.tipo === 'pe' ? (c.p.empresa || 'empresa') + ' · ' + c.p.email : c.p.email;
+          var on = tot.filter(function (f) { return vDe(c, f); }).length, temAlt = fs.some(function (f) { var a = c.tipo === 'emp' ? EMP : c.p.id; return (f.chave + '|' + a) in alter; });
+          var h = '<article class="tb-c3 pmc" style="--c:' + (dono ? '#ee7330' : emp ? '#8b6fd6' : '#3FA66B') + '"><div class="tb3-cab"><span class="cv-av' + (emp ? ' pmc-emp' : '') + '">' + esc(c.tipo === 'emp' ? 'EM' : ui.iniciais(c.p.nome)) + '</span><div class="tb3-t"><small class="e3-k">' + (c.tipo === 'emp' ? 'PERFIL' : c.tipo === 'pe' ? 'EXCEÇÃO · EMPRESA' : (c.p.perfil === 'admin' ? 'ADMINISTRADOR' : 'EQUIPE')) + '</small><b>' + esc(nome) + '</b><small class="cv-sub">' + esc(sub) + '</small></div>' +
+            '<span class="tb3-selo cv-selo' + (emp ? ' roxo' : '') + '"><small>LIGADAS</small><i>' + on + '/' + tot.length + '</i></span></div>' +
+            (dono ? '<div class="e3-av ok">🔒 Responsável pelas permissões: tudo ligado e fixo.</div>' : '') + (temAlt ? '<div class="e3-av al">Contorno roxo = mudança ainda não salva.</div>' : '');
+          secs.forEach(function (sc, si) {
+            var fsx = porSec[si], nl = nivelDe(c, fsx), fix = fsx.every(function (f) { return travado(c, f); }), k = ci + '|' + sc, ab = st.abertas[k] != null ? st.abertas[k] : (ci === 0 && si === 0);
+            var nOn = fsx.filter(function (f) { return vDe(c, f); }).length;
+            h += '<div class="pmc-sec' + (ab ? ' ab' : '') + '"><div class="pmc-sh"><button type="button" class="pmc-tg" data-tog="' + esc(k) + '" aria-expanded="' + ab + '"><span class="pmc-ch">▸</span><b>' + esc(sc) + '</b><span class="pmc-n">' + nOn + ' de ' + fsx.length + '</span></button>' +
+              '<div class="pmc-seg">' + [3, 2, 1, 0].map(function (n) { return '<button type="button"' + (fix ? ' disabled' : '') + ' data-niv="' + n + '" data-canal="' + ci + '" data-msec="' + si + '" class="' + (nl === n ? 'on' : '') + '">' + ['Nada', 'Ver', 'Editar', 'Tudo'][n] + '</button>'; }).join('') + '</div></div>' +
+              (ab ? fsx.map(function (f) {
+                var alvo = c.tipo === 'emp' ? EMP : c.p.id, tr = travado(c, f), v = vDe(c, f), orig = c.tipo === 'emp' ? original(f, EMP) : original(f, c.p), exc = c.tipo === 'pe' && marcado(f.chave, c.p.id) != null;
+                return '<div class="pmc-fr" title="' + esc(f.descricao || f.nome) + '"><span>' + esc(f.nome) + (f.sensivel ? '<em class="pmc-sens">SENSÍVEL</em>' : '') + (exc ? '<em class="pmc-exc">EXCEÇÃO</em>' : '') + '</span>' +
+                  '<button type="button" class="pm-sw pmc-sw ' + (v ? 'on' : 'off') + (f.sensivel ? ' sens' : '') + (v !== orig ? ' alt' : '') + (tr ? ' fixo' : '') + '"' + (tr ? ' disabled' : '') + ' data-f="' + f.chave + '" data-a="' + esc(alvo) + '" data-sens="' + (f.sensivel ? 1 : 0) + '" aria-pressed="' + v + '" aria-label="' + esc(f.nome) + '"></button></div>';
+              }).join('') : '') + '</div>';
+          });
+          return h + '</article>';
+        }).join('') + '</div>';
       }
       function mesa(fs, cs) {
         var secs = []; fs.forEach(function (f) { if (secs.indexOf(f.secao) < 0) secs.push(f.secao); });
@@ -137,7 +163,7 @@
           cols.map(function (c) { return celula(f, c); }).join('') + '</tr>';
       });
       box.innerHTML =
-        '<header class="cabecalho"><div><h1>Permissões</h1><p>Cada linha é uma função do sistema; cada coluna, uma pessoa da equipe ou o perfil Empresas.</p></div></header>' +
+        '<header class="cabecalho"><div><h1>Permissões</h1><p>Um card por pessoa da equipe e um para as Empresas. Ligue ou desligue cada função, ou use Tudo / Editar / Ver / Nada em cada seção.</p></div></header>' +
         (pend.length ? '<section class="card pm-aguarda"><b>' + pend.length + ' pessoa' + (pend.length === 1 ? '' : 's') + ' aguardando liberação</b>' + pend.map(function (p) {
           var eq = equipeEmail(p.email);
           return '<div class="pm-pend"><div><b>' + esc(p.nome) + '</b><small>' + esc(p.email) + ' · ' + (eq ? 'e-mail da Kolping (equipe)' : 'e-mail de fora (empresa)') + ' · pediu acesso em ' + dataBR(p.criado_em) + '</small></div>' +
@@ -147,14 +173,16 @@
                   '<button type="button" class="btn btn-pri btn-p" data-lib-emp="' + p.id + '">Liberar como empresa</button>') + '</div></div>';
         }).join('') + '</section>' : '') +
         '<div class="pt-filtros">' + [''].concat(secoes).map(function (s) { return '<button type="button" class="pt-chip' + (st.secao === s && !st.sensiveis ? ' on' : '') + '" data-sec="' + esc(s) + '">' + (s || 'Todas as seções') + '</button>'; }).join('') +
-          '<button type="button" class="pt-chip' + (st.sensiveis ? ' on' : '') + '" id="pm-sens">Só sensíveis</button>' +
+          '<button type="button" class="pt-chip' + (st.sensiveis ? ' on' : '') + '" id="pm-sens">⚠ Só sensíveis</button>' +
+          '<button type="button" class="pt-chip' + (st.verExcecoes ? ' on' : '') + '" id="pm-exc">Exceções por empresa</button>' +
           '<input class="entrada" id="pm-busca" type="search" placeholder="Buscar função" value="' + esc(st.busca) + '"></div>' +
-        mesa(funcs, cols) +
+        cardsPerm(funcs, cols) + '<div class="card tabela-card pm-tab"><div class="tabela-rolar"><table class="tabela pm-tabela sem-vista"><thead><tr><th>Função</th>' + cols.map(cab).join('') + '</tr></thead><tbody>' + linhas + '</tbody></table></div></div>' +
         '<p class="dica">Ligar uma função sensível pede confirmação. A coluna Empresas vale para todas as empresas; em "Exceções por empresa" dá para mudar só para uma pessoa. Pessoas liberadas na equipe começam sem nenhuma permissão.</p>' +
-        (nAlt ? '<div class="pm-barra"><b>' + nAlt + ' alteraç' + (nAlt === 1 ? 'ão' : 'ões') + ' não salva' + (nAlt === 1 ? '' : 's') + '</b><button type="button" class="btn" id="pm-desc">Descartar</button><button type="button" class="btn btn-pri" id="pm-salvar">Salvar alterações</button></div>' : '');
-      ligar();
+        (nAlt ? '<div class="pm-barra"><b>' + nAlt + ' mudança' + (nAlt === 1 ? '' : 's') + ' não salva' + (nAlt === 1 ? '' : 's') + '</b><button type="button" class="btn" id="pm-desc">Desfazer</button><button type="button" class="btn btn-pri" id="pm-salvar">Salvar mudanças</button></div>' : '');
+      ligar(); ui.seletorVisao(box, 'permissoes', 'cards');
     }
     function ligar() {
+      box.querySelectorAll('[data-tog]').forEach(function (b) { b.addEventListener('click', function () { var k = b.getAttribute('data-tog'); st.abertas[k] = b.getAttribute('aria-expanded') !== 'true'; desenhar(); }); });
       box.querySelectorAll('[data-sec]').forEach(function (b) { b.addEventListener('click', function () { st.secao = b.getAttribute('data-sec'); st.sensiveis = false; desenhar(); }); });
       box.querySelector('#pm-sens').addEventListener('click', function () { st.sensiveis = !st.sensiveis; st.secao = ''; desenhar(); });
       var bus = box.querySelector('#pm-busca');

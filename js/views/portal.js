@@ -235,6 +235,7 @@
   window.CF.telas.aprovados = async function (area, ctx) {
     var st = { f: 'todos' }, lista = [];
     area.innerHTML = '<header class="cabecalho"><div><h1>Jovens aprovados</h1><p>Os jovens que a sua empresa aprovou nos processos do Projeto Gol Jovens Talentos</p></div></header><div id="ja"><div class="girando" style="margin:30px auto"></div></div>';
+    ui.seletorVisao(area, 'portal-aprovados', 'lista');
     var box = area.querySelector('#ja');
     try { lista = (await rpc('acomp_listar', { p_proc: null })).filter(function (a) { return a.aprovado; }); }
     catch (e) { box.innerHTML = '<div class="aviso aviso-erro">' + ui.icone('alerta', 18) + '<span>' + esc(api.traduzErro(e)) + '</span></div>'; return; }
@@ -245,13 +246,13 @@
       var vis = lista.filter(function (a) { return st.f === 'todos' || grupo(a) === st.f; }).sort(function (x, y) { var o = { avaliar: 0, emdia: 1, concluido: 2 }; return o[grupo(x)] - o[grupo(y)] || String(x.nome).localeCompare(y.nome); });
       box.innerHTML = comoFunciona('aprovados', AJUDA_APROVADOS) +
         '<div class="pt-filtros">' + [['todos', 'Todos'], ['avaliar', 'Para avaliar'], ['emdia', 'Em dia'], ['concluido', 'Concluídos']].map(function (x) { return '<button type="button" class="pt-chip' + (st.f === x[0] ? ' on' : '') + '" data-f="' + x[0] + '">' + x[1] + ' ' + cont[x[0]] + '</button>'; }).join('') + '</div>' +
-        (vis.length ? '<section class="card pt-tab"><div class="tabela-rolar"><table class="pt-rk"><thead><tr><th>Jovem e vaga</th><th>Aprovado em</th><th>Avaliações</th><th></th></tr></thead><tbody>' + vis.map(function (a) {
+        (vis.length ? ui.grade(vis.map(function (a) {
           var r = resumo(a), cor = CORS[r.cls] || '#8a8486', pend = pendencias([a])[0];
-          return '<tr style="--c:' + cor + '"><td class="pt-nm pt-barra"><b>' + esc(a.nome) + '</b><small>' + esc(a.vaga + (a.identificacao ? ' · ' + a.identificacao : '')) + '</small></td>' +
-            '<td>' + dataBR(a.aprovado_em) + (a.aprovado_por ? '<small class="dica" style="display:block">por ' + esc(a.aprovado_por) + '</small>' : '') + '</td>' +
-            '<td>' + trilha(a) + '</td>' +
-            '<td style="text-align:right;white-space:nowrap">' + (pend ? '<button type="button" class="btn btn-pri btn-p" data-av="' + a.participacao_id + '">Avaliar agora</button>' : '<button type="button" class="btn btn-p" data-ver="' + a.participacao_id + '">Ver avaliações</button>') + '</td></tr>';
-        }).join('') + '</tbody></table></div></section>'
+          return ui.card({ cor: cor, lead: ui.avatarIni(a.nome, cor), kicker: 'ACOMPANHAMENTO · ' + esc(a.vaga), titulo: esc(a.nome), sub: esc(a.identificacao || ''),
+            selo: ['APROVADO EM', dataBR(a.aprovado_em).slice(0, 5)], extra: '<div class="cv-tags">' + trilha(a) + '</div>',
+            corpo: [['cal', 'APROVADO EM', dataBR(a.aprovado_em) + (a.aprovado_por ? ' · por ' + esc(a.aprovado_por) : '')]],
+            acoes: pend ? '<button type="button" class="btn btn-pri btn-p" data-av="' + a.participacao_id + '">Avaliar agora</button>' : '<button type="button" class="btn btn-p" data-ver="' + a.participacao_id + '">Ver avaliações</button>' });
+        }))
           : '<section class="card bloco"><p style="margin:0">' + (lista.length ? 'Nenhum jovem neste filtro.' : 'Nenhum jovem aprovado ainda. Em <b>Resultados</b>, abra um processo e marque "Aprovar" nos jovens escolhidos.') + '</p></section>');
       ligarAjuda(box, desenhar);
       box.querySelectorAll('[data-f]').forEach(function (b) { b.addEventListener('click', function () { st.f = b.getAttribute('data-f'); desenhar(); }); });
@@ -344,8 +345,7 @@
         '<section class="card pt-tab"><div class="pt-filtros">' + [['todos', 'Todos', c.jovens.length], ['aprovado', 'Aprovados', cont.aprovado], ['backup', 'Backup', cont.backup], ['empresa', 'Aprovados pela empresa', nEmp]].map(function (x) {
             return '<button type="button" class="pt-chip' + (st.filtro === x[0] ? ' on' : '') + '" data-f="' + x[0] + '">' + x[1] + ' ' + x[2] + '</button>'; }).join('') +
           '<input class="entrada" id="pp-busca" type="search" placeholder="Buscar pelo nome ou código" value="' + esc(st.busca) + '"></div>' +
-          '<div class="tabela-rolar"><table class="pt-rk"><thead><tr><th>Pos.</th><th>Jovem</th><th>Nota final</th><th>Situação</th><th class="pt-col-emp">Na empresa</th></tr></thead><tbody>' +
-          vis.map(function (j) {
+          ui.grade(vis.map(function (j) {
             var a = acomp[j.participacao_id], pode = j.situacao === 'aprovado' || j.situacao === 'backup', cel;
             if (a && a.aprovado) cel = '<div class="ne"><span class="ne-p ok">✓ ' + flex(j.genero, 'Aprovado', 'Aprovada') + '</span> <span class="dica">em ' + dataBR(a.aprovado_em) + '</span>' +
               ((a.avaliacoes || []).length ? '' : ' <button type="button" class="btn btn-p pt-alt" data-mk="' + j.participacao_id + '">Alterar</button>') + '</div><div style="margin-top:8px">' + trilha(a) + '</div>';
@@ -353,14 +353,15 @@
             else if (pode) cel = '<div class="ne"><span class="ne-p">Aguardando decisão</span> <button type="button" class="btn btn-p" data-mk="' + j.participacao_id + '">Informar</button></div>';
             else cel = '<span class="dica">—</span>';
             var mot = j.motivo && j.situacao !== 'incompleto' ? K.textoMotivo(j.motivo, j.genero) : (j.situacao === 'reprovado' ? 'Nota final abaixo de ' + K.corteTxt(c.processo.corte_backup) : '');
-            return '<tr style="--c:' + (COR[j.situacao] || COR.desistencia) + '"><td class="pt-pos">' + (j.posicao ? j.posicao + 'º' : '—') + '</td>' +
-              '<td class="pt-nm"><a href="#/portal/' + procId + '/ficha/' + j.participacao_id + '">' + esc(j.nome) + '</a><small>' + esc((j.turma || '') + (j.codigo ? ' · ' + j.codigo : '')) + '</small></td>' +
-              '<td class="pt-nota">' + (j.nota == null ? '—' : K.n2(j.nota)) + '</td>' +
-              '<td><span class="pt-pl">' + esc(K.textoSituacao(j.situacao, j.genero)) + '</span>' + (mot ? '<small class="pt-det">' + esc(mot) + '</small>' : '') + '</td>' +
-              '<td>' + cel + '</td></tr>';
-          }).join('') + '</tbody></table></div>' +
+            return ui.card({ cor: COR[j.situacao] || COR.desistencia, lead: '<span class="cv-pos' + (j.posicao === 1 ? ' ouro' : '') + '"><small>POS.</small>' + (j.posicao ? j.posicao + 'º' : '—') + '</span>',
+              kicker: esc(j.turma || ''), titulo: '<a href="#/portal/' + procId + '/ficha/' + j.participacao_id + '" style="color:inherit">' + esc(j.nome) + '</a>', sub: esc(j.codigo || ''),
+              selo: ['NOTA FINAL', j.nota == null ? '—' : K.n2(j.nota), 'nota'], pills: '<span class="tb3-pill">● ' + esc(K.textoSituacao(j.situacao, j.genero)) + '</span>',
+              extra: (mot ? '<div class="e3-av al">' + esc(mot) + '</div>' : '') + '<div class="cv-emp"><em>NA EMPRESA</em>' + cel + '</div>',
+              acoes: '<a class="btn btn-p" href="#/portal/' + procId + '/ficha/' + j.participacao_id + '">Ver ficha</a>' });
+          })) +
           (vis.length ? '' : '<p class="dica" style="margin:12px 0 0">Nenhum jovem neste filtro.</p>') +
           '<p class="dica" style="margin:12px 0 0">Clique no nome para abrir a ficha. Ao informar que o jovem foi aprovado pela empresa, o sistema pede uma avaliação a cada 3 meses e, ao completar 1 ano, pergunta se ele foi contratado.</p></section>';
+      ui.seletorVisao(box, 'portal-ranking', 'lista');
       box.querySelector('#pp-pdf').addEventListener('click', function () { baixarPdf(procId, c, this); });
       box.querySelectorAll('[data-f]').forEach(function (b) { b.addEventListener('click', function () { st.filtro = b.getAttribute('data-f'); desenhar(); }); });
       var bus = box.querySelector('#pp-busca');
@@ -383,6 +384,7 @@
   window.CF.telas.acompanhamento = async function (area, ctx) {
     var st = { filtro: 'todos', busca: '' }, lista;
     area.innerHTML = '<header class="cabecalho"><div><h1>Acompanhamento</h1><p class="dica">Jovens aprovados pelas empresas · avaliações a cada 3 meses e contratação ao fim de 1 ano.</p></div></header><div id="ak"><div class="girando" style="margin:30px auto"></div></div>';
+    ui.seletorVisao(area, 'acompanhamento', 'lista');
     var box = area.querySelector('#ak');
     try { lista = (await rpc('acomp_listar', { p_proc: null })).filter(function (a) { return a.aprovado; }); }
     catch (e) { box.innerHTML = '<div class="aviso aviso-erro">' + ui.icone('alerta', 18) + '<span>' + esc(api.traduzErro(e)) + '</span></div>'; return; }
@@ -404,14 +406,12 @@
         '<section class="card pt-tab"><div class="pt-filtros">' + [['todos', 'Todos'], ['atrasada', 'Atrasadas'], ['pendente', 'Aguardando'], ['concluido', 'Concluídos']].map(function (x) {
             return '<button type="button" class="pt-chip' + (st.filtro === x[0] ? ' on' : '') + '" data-f="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
           '<input class="entrada" id="ak-busca" type="search" placeholder="Buscar jovem, código ou empresa" value="' + esc(st.busca) + '"></div>' +
-          (vis.length ? '<div class="tabela-rolar"><table class="pt-rk acomp-tab"><thead><tr><th>Jovem</th><th>Aprovado em</th><th>Avaliações</th><th>Situação</th><th></th></tr></thead><tbody>' +
-            vis.map(function (x, i) {
-              return '<tr style="--c:' + CORR[x.r.cls] + '"><td class="pt-nm pt-barra"><b>' + esc(x.a.nome) + '</b><small>' + esc(ui.titulo(x.a.empresa) + ' · ' + ui.titulo(x.a.vaga) + ' · ' + x.a.codigo + (x.a.contato_kolping ? ' · contato: ' + x.a.contato_kolping : '')) + '</small></td>' +
-                '<td>' + dataBR(x.a.aprovado_em) + '</td><td>' + trilha(x.a) + '</td>' +
-                '<td style="color:' + CORR[x.r.cls] + ';font-weight:700;font-size:13px">' + esc(x.r.txt) + '</td>' +
-                '<td><div class="ak-bts"><button type="button" class="btn btn-p" data-ver="' + x.a.participacao_id + '">Ver</button>' +
-                (x.r.cls === 'atrasada' || x.r.cls === 'pendente' ? '<button type="button" class="btn btn-p" data-mail="' + x.a.participacao_id + '">✉ Preparar e-mail</button>' : '') + '</div></td></tr>';
-            }).join('') + '</tbody></table></div>' : '<p class="dica" style="margin:6px 0 0">' + (lista.length ? 'Nenhum jovem neste filtro.' : 'Nenhuma empresa informou jovens aprovados ainda.') + '</p>') + '</section>';
+          (vis.length ? ui.grade(vis.map(function (x, i) {
+              return ui.card({ cor: CORR[x.r.cls], lead: ui.avatarIni(x.a.nome, CORR[x.r.cls]), kicker: esc(ui.titulo(x.a.empresa)) + ' · ' + esc(ui.titulo(x.a.vaga)), titulo: esc(x.a.nome), sub: esc(x.a.codigo + (x.a.contato_kolping ? ' · contato: ' + x.a.contato_kolping : '')),
+                selo: ['APROVADO EM', dataBR(x.a.aprovado_em).slice(0, 5)], pills: '<span class="tb3-pill">● ' + esc(x.r.txt) + '</span>', extra: '<div class="cv-tags">' + trilha(x.a) + '</div>',
+                corpo: [['cal', 'APROVADO EM', dataBR(x.a.aprovado_em)]],
+                acoes: '<button type="button" class="btn btn-p" data-ver="' + x.a.participacao_id + '">Ver</button>' + (x.r.cls === 'atrasada' || x.r.cls === 'pendente' ? '<button type="button" class="btn btn-p" data-mail="' + x.a.participacao_id + '">✉ Preparar e-mail</button>' : '') });
+            })) : '<p class="dica" style="margin:6px 0 0">' + (lista.length ? 'Nenhum jovem neste filtro.' : 'Nenhuma empresa informou jovens aprovados ainda.') + '</p>') + '</section>';
       box.querySelectorAll('[data-f]').forEach(function (b) { b.addEventListener('click', function () { st.filtro = b.getAttribute('data-f'); desenhar(); }); });
       var bus = box.querySelector('#ak-busca');
       bus.addEventListener('input', function () { st.busca = bus.value; var pos = bus.selectionStart; desenhar(); var n = box.querySelector('#ak-busca'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { /* ok */ } });

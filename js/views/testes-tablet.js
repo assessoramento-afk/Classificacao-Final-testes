@@ -496,6 +496,7 @@
       '<div class="tb-pn" data-pn="fotos"><section class="card pt-tab" id="tb-fotos"></section></div>' +
       '<div class="tb-pn" data-pn="hist"><section class="card pt-tab" id="tb-hist"></section></div>' +
       '<div class="tb-pn" data-pn="conf"><div class="e3-g2"><article class="tb-c3" style="--c:#ee7330" id="tb-inst"></article><div class="e3-col"><article class="tb-c3" style="--c:#3FA66B" id="tb-pin"></article><article class="tb-c3" style="--c:#8a8486" id="tb-modo"></article></div></div></div>';
+    ui.seletorVisao(area, 'tablets', 'cards');
     function irAba(a) {
       abaTb = a; try { localStorage.setItem('cf_tb_aba', a); } catch (e) {}
       area.querySelectorAll('[data-tbaba]').forEach(function (b) { var on = b.getAttribute('data-tbaba') === a; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });

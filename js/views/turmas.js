@@ -73,27 +73,28 @@
       }).join('');
       box.innerHTML = SO_GOOGLE
         ? '<div class="pt-filtros" style="margin-bottom:10px"><input class="entrada" id="tt-busca" type="search" placeholder="Buscar evento" value="' + esc(st.busca) + '">' + (G ? '<button type="button" class="btn btn-p" id="tt-sinc">⟳ Atualizar com o Google</button>' : '') + '</div>' + (gVis.length ? '<section class="card pt-tab"><h2 style="font-size:16px;margin:0 0 4px">Eventos da Google Agenda <span class="gtag">criados direto no Google</span></h2><p class="dica" style="margin:0 0 6px">Eventos da agenda "Classificação Final · Turmas" e das agendas escolhidas em Integrações (sem feriados e aniversários). Se um deles for uma turma, crie a turma a partir dele, sem digitar de novo.</p>' +
-          '<div class="tabela-rolar"><table class="pt-rk"><tbody>' + gVis.map(function (g, i) {
+          ui.grade(gVis.map(function (g, i) {
             var periodo = g.data_fim && g.data_fim !== g.data_ini ? dataBR(g.data_ini).slice(0, 5) + ' a ' + dataBR(g.data_fim) : dataBR(g.data_ini);
-            var quando = '<span class="tt-d"><b>' + periodo + '</b><i>' + (g.dia_inteiro ? 'dia inteiro' : G.hora(g.inicio) + ' – ' + G.hora(g.fim)) + '</i></span>';
-            return '<tr style="--c:' + ((coresAg[g.agenda_id] || {}).cor || '#5b6b8c') + '"><td class="pt-nm pt-barra"><b>' + esc(g.titulo) + '</b><span class="gtag"' + (coresAg[g.agenda_id] ? ' style="background:' + coresAg[g.agenda_id].cor + ';color:' + G.textoSobre(coresAg[g.agenda_id].cor) + '"' : '') + '>' + esc(g.agenda_nome || 'na Google Agenda') + '</span></td><td>' + quando + '</td>' +
-              '<td style="text-align:right;white-space:nowrap">' + (window.CF.perm.pode('processos_editar') ? '<button type="button" class="btn btn-p btn-perigo tt-ex" data-gex="' + i + '">Excluir</button> <button type="button" class="btn btn-p" data-criar="' + i + '">Criar turma a partir deste evento</button>' : '') + '</td></tr>';
-          }).join('') + '</tbody></table></div>' + (gTodos.length > gVis.length ? '<div style="text-align:center;margin-top:8px"><button type="button" class="btn btn-p" id="tt-gmais">Mostrar mais 10 (' + (gTodos.length - gVis.length) + ' restantes)</button></div>' : '') + '</section>' : '') + (gVis.length ? '' : '<div class="card vazio">Nenhum evento da Google Agenda nos próximos dias.</div>')
+            var ca = (coresAg[g.agenda_id] || {}).cor || '#5b6b8c';
+            return ui.card({ cor: ca, lead: '<span class="cv-av" style="border-color:' + ca + '">G</span>', kicker: 'EVENTO · ' + esc(g.agenda_nome || 'GOOGLE AGENDA'), titulo: esc(g.titulo),
+              selo: ['DIA', periodo.slice(0, 5)], corpo: [['relogio', 'QUANDO', periodo + ' · ' + (g.dia_inteiro ? 'dia inteiro' : G.hora(g.inicio) + ' – ' + G.hora(g.fim))]],
+              acoes: (window.CF.perm.pode('processos_editar') ? '<button type="button" class="btn btn-p btn-perigo tt-ex" data-gex="' + i + '">Excluir</button> <button type="button" class="btn btn-p" data-criar="' + i + '">Criar turma a partir deste evento</button>' : '') });
+          })) + (gTodos.length > gVis.length ? '<div style="text-align:center;margin-top:8px"><button type="button" class="btn btn-p" id="tt-gmais">Mostrar mais 10 (' + (gTodos.length - gVis.length) + ' restantes)</button></div>' : '') + '</section>' : '') + (gVis.length ? '' : '<div class="card vazio">Nenhum evento da Google Agenda nos próximos dias.</div>')
         : '<header class="cabecalho"><div><h1>Turmas</h1><p>Todas as turmas dos processos seletivos e do Profiling Escolas.' + ((window.CF_CONFIG || {}).agendaAtiva ? ' Os eventos da Google Agenda ficam em Agenda › Eventos do Google.' : '') + '</p></div>' +
         (window.CF.novaTurma ? '<div class="botoes-topo" style="order:2"><button type="button" class="btn btn-pri" id="tt-nova">' + ui.icone('mais', 17) + 'Nova turma</button></div>' : '') +
         (G ? '<button type="button" class="btn btn-p" id="tt-sinc">⟳ Atualizar com o Google</button>' : '') + '</header>' + avisos +
         '<section class="card pt-tab"><div class="pt-filtros">' + [['proximas', 'Próximas e de hoje', cnt.proximas], ['encerradas', 'Encerradas', cnt.encerradas], ['todas', 'Todas', lista.length]].map(function (f) {
           return '<button type="button" class="pt-chip' + (st.filtro === f[0] ? ' on' : '') + '" data-f="' + f[0] + '">' + f[1] + ' ' + f[2] + '</button>'; }).join('') +
           '<input class="entrada" id="tt-busca" type="search" placeholder="Buscar turma, empresa ou vaga" value="' + esc(st.busca) + '"></div>' +
-        (vis.length ? '<div class="tabela-rolar"><table class="pt-rk"><thead><tr><th>Turma</th><th>Datas</th><th>Jovens</th><th>Processo</th><th></th></tr></thead><tbody>' +
-          vis.map(function (x) {
-            var cor = x.momento === 'hoje' ? '#ee7330' : (x.momento === 'encerrada' ? '#8a8486' : '#3f8f9a');
-            return '<tr style="--c:' + cor + '"><td class="pt-nm pt-barra"><b>' + esc(x.t.nome) + '</b><small>' + esc((x.e.nome_fantasia || x.e.razao_social || '') + ' · ' + (x.p.vaga || '')) + '</small></td>' +
-              '<td class="tt-datas">' + (x.dd.length ? x.dd.map(function (d) { return '<span class="tt-d"><b>' + SEMANA[new Date(String(d.data).slice(0, 10) + 'T12:00:00').getDay()] + ', ' + dataBR(d.data) + '</b>' + (hr(d) ? '<i>' + hr(d).trim() + '</i>' : '') + '</span>'; }).join('') : '<span class="dica">sem data</span>') + (x.momento === 'hoje' ? ' <span class="tt-hoje">hoje</span>' : '') + '</td>' +
-              '<td><b>' + x.jovens + '</b>' + (x.t.vagas ? ' <span class="dica">de ' + x.t.vagas + '</span>' : '') + '</td>' +
-              '<td>' + selo(x.p.situacao) + '</td>' +
-              '<td style="text-align:right"><a class="btn btn-p" href="#/processos/' + x.p.id + '/jovens?turma=' + x.t.id + '">Abrir turma</a></td></tr>';
-          }).join('') + '</tbody></table></div>' : '<p class="dica" style="margin:6px 0 0">Nenhuma turma neste filtro.</p>') + '</section>';;
+        (vis.length ? ui.grade(vis.map(function (x) {
+            var cor = x.momento === 'hoje' ? '#ee7330' : (x.momento === 'encerrada' ? '#8a8486' : '#3b82f6'), d0 = x.dd[0];
+            var dias = x.dd.length ? x.dd.map(function (d) { return SEMANA[new Date(String(d.data).slice(0, 10) + 'T12:00:00').getDay()] + ', ' + dataBR(d.data).slice(0, 5) + (hr(d) ? ' · ' + hr(d).trim() : ''); }).join('<br>') : 'sem data';
+            return ui.card({ cor: cor, kicker: 'TURMA · ' + esc(x.e.nome_fantasia || x.e.razao_social || ''), titulo: esc(x.t.nome), sub: esc(x.p.vaga || ''),
+              selo: [x.momento === 'hoje' ? 'HOJE' : 'INÍCIO', d0 ? dataBR(d0.data).slice(0, 5) : '—', x.momento === 'encerrada' ? 'cz' : ''],
+              pills: selo(x.p.situacao), corpo: [['cal', 'DIAS', dias], ['pessoa', 'JOVENS', x.jovens + (x.t.vagas ? ' de ' + x.t.vagas + ' vagas' : '')]],
+              acoes: '<a class="btn btn-p" href="#/processos/' + x.p.id + '/jovens?turma=' + x.t.id + '">Abrir turma</a>' });
+          })) : '<p class="dica" style="margin:6px 0 0">Nenhuma turma neste filtro.</p>') + '</section>';
+      ui.seletorVisao(box, 'turmas', 'cards');
       box.querySelectorAll('[data-f]').forEach(function (b) { b.addEventListener('click', function () { st.filtro = b.getAttribute('data-f'); desenhar(); }); });
       var bnt = box.querySelector('#tt-nova'); if (bnt) bnt.addEventListener('click', function () { window.CF.novaTurma({}); });
       var bs = box.querySelector('#tt-sinc');

@@ -208,11 +208,13 @@
       (ult && ult.situacao === 'rodando' ? '<small>Uma cópia está em andamento…</small>' : '') +
       '<small>Próxima: ' + esc(quando(px.toISOString())) + ' · Drive › Classificação Final › Backups</small></div>' +
       '<div class="bk-bts">' + (u && u.pasta_link ? '<a class="btn btn-p" target="_blank" rel="noopener" href="' + esc(u.pasta_link) + '">Abrir no Drive</a>' : '') + '<button type="button" class="btn btn-p" id="bk-agora">Fazer cópia agora</button></div></section>' +
-      (l.length ? '<section class="card bloco sd-bloco"><span class="lbl">Cópias anteriores</span><table class="bk-hist"><tbody>' + l.map(function (x) {
-        var dt = new Date(x.iniciado_em);
-        return '<tr><td>' + dt.toLocaleDateString('pt-BR') + ' ' + dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' <small class="dica">' + (x.origem === 'manual' ? 'manual' : 'automática') + '</small></td><td>' + kb(x.tamanho_bytes) + '</td><td>' +
-          (x.situacao === 'ok' ? (x.registros || 0).toLocaleString('pt-BR') + ' registros' : (x.situacao === 'erro' ? '<span style="color:#D9534F">falhou</span>' : 'em andamento')) + '</td><td style="text-align:right">' + (x.pasta_link ? '<a class="btn btn-p" target="_blank" rel="noopener" href="' + esc(x.pasta_link) + '">Abrir</a>' : '') + '</td></tr>';
-      }).join('') + '</tbody></table></section>' : '');
+      (l.length ? '<h2 class="cv-h2">Cópias anteriores</h2>' + ui.grade(l.map(function (x) {
+        var dt = new Date(x.iniciado_em), ok = x.situacao === 'ok', er = x.situacao === 'erro';
+        return ui.card({ cor: ok ? '#3FA66B' : er ? '#D9534F' : '#e0a100', lead: '<span class="cv-ico">💾</span>', kicker: 'CÓPIA ' + (x.origem === 'manual' ? 'MANUAL' : 'AUTOMÁTICA'),
+          titulo: dt.toLocaleDateString('pt-BR') + ' · ' + dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), selo: ['TAMANHO', kb(x.tamanho_bytes) || '—', ok ? '' : 'cz'],
+          pills: '<span class="tb3-pill">● ' + (ok ? 'salva no Drive' : er ? 'falhou' : 'em andamento') + '</span>', corpo: [['lista', 'CONTEÚDO', ok ? (x.registros || 0).toLocaleString('pt-BR') + ' registros' : '—']],
+          acoes: x.pasta_link ? '<a class="btn btn-p" target="_blank" rel="noopener" href="' + esc(x.pasta_link) + '">Abrir no Drive</a>' : '' });
+      })) : '');
     box.querySelector('#bk-agora').addEventListener('click', function (ev) {
       ui.executar(ev.currentTarget, 'Fazendo a cópia…', async function () {
         try { var x = await window.CF.drive.chamar('backup-semanal', { acao: 'executar' }); ui.toast('Cópia feita: ' + x.registros.toLocaleString('pt-BR') + ' registros, ' + x.fotos_novas + ' foto(s) nova(s).', 'ok'); }
@@ -224,6 +226,7 @@
 
   async function paginaSaude(area) {
     area.innerHTML = cabecalho('Saúde do sistema', 'Só para administradores · atualizado ao abrir esta tela') + '<div id="sd-bk"></div><div id="sd"><div class="girando" style="margin:30px auto"></div></div>';
+    ui.seletorVisao(area, 'cfg-copias', 'cards');
     blocoCopias(area.querySelector('#sd-bk'));
     var cab = area.querySelector('.cabecalho');
     cab.insertAdjacentHTML('beforeend', '<div class="botoes-topo"><button type="button" class="btn" id="sd-atual">⟳ Atualizar</button><button type="button" class="btn" id="sd-manut">🛠 Modo manutenção</button></div>');
@@ -365,15 +368,15 @@
   async function paginaModelos(area) {
     var cfg = await dados.config.carregar(), atual = Object.assign({}, cfg.modelos_documento || {});
     area.innerHTML = cabecalho('Modelos de documentos', 'Escolha qual modelo cada documento usa como padrão') +
-      '<div class="card tabela-card"><table class="tabela"><thead><tr><th>Documento</th><th>Modelo padrão</th><th>Modelos disponíveis</th><th></th></tr></thead><tbody>' +
-      DOCS.slice().sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); }).map(function (d) {
+      ui.grade(DOCS.slice().sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); }).map(function (d) {
         var ex = EXEMPLOS[d.k] ? '<button type="button" class="btn btn-p" data-ex="' + d.k + '">Ver exemplo</button>' : '';
-        if (!d.opcoes) return '<tr><td><b>' + esc(d.nome) + '</b><small class="sub-cel">' + esc(d.det) + '</small></td><td><span class="dica">em construção</span></td><td></td><td style="text-align:right">' + ex + '</td></tr>';
-        var v = atual[d.k] || d.opcoes[0][0];
-        return '<tr><td><b>' + esc(d.nome) + '</b><small class="sub-cel">' + esc(d.det) + '</small></td>' +
-          '<td>' + (d.opcoes.length > 1 ? '<select class="entrada sel-modelo" data-doc="' + d.k + '" aria-label="Modelo padrão de ' + esc(d.nome) + '">' + d.opcoes.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'
-            : ui.pill(d.opcoes[0][1], 'sim')) + '</td><td class="num">' + d.opcoes.length + '</td><td style="text-align:right">' + ex + '</td></tr>';
-      }).join('') + '</tbody></table></div>' +
+    ui.seletorVisao(area, 'cfg-docs', 'cards');
+        if (!d.opcoes) return ui.card({ cor: '#8a8486', lead: '<span class="cv-ico">📄</span>', kicker: 'DOCUMENTO', titulo: esc(d.nome), sub: esc(d.det), selo: ['PADRÃO', 'em construção', 'cz'], acoes: ex });
+        var v = atual[d.k] || d.opcoes[0][0], nv = (d.opcoes.filter(function (o) { return o[0] === v; })[0] || d.opcoes[0])[1];
+        return ui.card({ cor: '#ee7330', lead: '<span class="cv-ico">📄</span>', kicker: 'DOCUMENTO', titulo: esc(d.nome), sub: esc(d.det), selo: ['PADRÃO', esc(nv)],
+          extra: d.opcoes.length > 1 ? '<label class="cv-sel"><em>MODELO PADRÃO</em><select class="entrada sel-modelo" data-doc="' + d.k + '" aria-label="Modelo padrão de ' + esc(d.nome) + '">' + d.opcoes.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>' : '',
+          corpo: [['doc', 'MODELOS DISPONÍVEIS', d.opcoes.map(function (o) { return esc(o[1]); }).join(' · ')]], acoes: ex });
+      })) +
       '<p class="dica" style="margin:0">"Ver exemplo" abre o documento com dados fictícios, no modelo escolhido na linha. Novos modelos aparecem aqui conforme forem criados. Trocar o padrão não muda documentos já impressos.</p>';
     area.querySelectorAll('[data-ex]').forEach(function (b) {
       b.addEventListener('click', function () { var k = b.getAttribute('data-ex'), sel = area.querySelector('[data-doc="' + k + '"]'); EXEMPLOS[k](sel ? sel.value : (atual[k] || ''), cfg); });
@@ -429,6 +432,7 @@
   async function paginaEscolas(area) {
     var aba = 'escolas', lista = { escolas: [], cks: [] }, pode = window.CF.perm.pode('config_empresas');
     area.innerHTML = cabecalho('Comunidades Kolping e Escolas', 'De onde vêm os jovens. Aparecem para escolher na nova turma e no cadastro do jovem.') + '<div id="ec"></div>';
+    ui.seletorVisao(area, 'cfg-escolas', 'cards');
     var box = area.querySelector('#ec');
     var CAMPOS = { escolas: [['nome', 'Nome da escola *', 160], ['cidade', 'Cidade', 80], ['telefone', 'Telefone', 20], ['contato_nome', 'Contato na escola', 80], ['contato_email', 'E-mail do contato', 120], ['inep', 'Código INEP (opcional)', 12]],
                    cks: [['nome', 'Nome da CK *', 160], ['cidade', 'Cidade', 80], ['responsavel', 'Responsável', 80], ['telefone', 'Telefone', 20]] };
@@ -442,11 +446,12 @@
       box.innerHTML = '<div class="pt-filtros"><button type="button" class="pt-chip' + (aba === 'escolas' ? ' on' : '') + '" data-aba="escolas">Escolas ' + lista.escolas.length + '</button>' +
         '<button type="button" class="pt-chip' + (aba === 'cks' ? ' on' : '') + '" data-aba="cks">CKs ' + lista.cks.length + '</button>' +
         (pode ? '<button type="button" class="btn btn-pri btn-p" id="ec-novo" style="margin-left:auto">+ ' + (aba === 'escolas' ? 'Nova escola' : 'Nova CK') + '</button>' : '') + '</div>' +
-        '<section class="card tabela-card">' + (l.length ? '<table class="tabela"><thead><tr><th>' + (aba === 'escolas' ? 'Escola' : 'CK') + '</th><th>Cidade</th><th>Contato</th><th></th></tr></thead><tbody>' + l.map(function (x) {
-          var cont = aba === 'escolas' ? [x.contato_nome, x.telefone].filter(Boolean).join(' · ') : [x.responsavel, x.telefone].filter(Boolean).join(' · ');
-          return '<tr' + (x.ativa === false ? ' class="inativo"' : '') + '><td><b>' + esc(x.nome) + '</b>' + (x.inep ? '<small class="dica" style="display:block">INEP ' + esc(x.inep) + '</small>' : '') + (x.ativa === false ? ' ' + ui.pill('Inativa', 'nao') : '') + '</td><td>' + esc(x.cidade || '—') + '</td><td>' + esc(cont || '—') + '</td>' +
-            '<td style="text-align:right">' + (pode ? '<button type="button" class="btn btn-p" data-ed="' + x.id + '">Editar</button>' : '') + '</td></tr>';
-        }).join('') + '</tbody></table>' : '<p class="dica" style="margin:8px">Nenhuma ' + (aba === 'escolas' ? 'escola' : 'CK') + ' cadastrada ainda.</p>') + '</section>';
+        (l.length ? ui.grade(l.map(function (x) {
+          var cont = aba === 'escolas' ? [x.contato_nome, x.telefone].filter(Boolean).join(' · ') : [x.responsavel, x.telefone].filter(Boolean).join(' · '), es = aba === 'escolas';
+          return ui.card({ cor: x.ativa === false ? '#8a8486' : es ? '#3b82f6' : '#8b6fd6', lead: '<span class="cv-ico">' + (es ? '🏫' : '🤝') + '</span>', kicker: es ? 'ESCOLA' : 'CK · COMUNIDADE KOLPING', titulo: esc(x.nome), sub: x.inep ? 'INEP ' + esc(x.inep) : '',
+            selo: ['SITUAÇÃO', x.ativa === false ? 'inativa' : 'ativa', x.ativa === false ? 'cz' : (es ? '' : 'roxo')], corpo: [['local', 'CIDADE', esc(x.cidade || '—')], ['pessoa', es ? 'CONTATO' : 'RESPONSÁVEL', esc(cont || '—')]],
+            acoes: pode ? '<button type="button" class="btn btn-p" data-ed="' + x.id + '">Editar</button>' : '' });
+        })) : '<section class="card bloco"><p class="dica" style="margin:0">Nenhuma ' + (aba === 'escolas' ? 'escola' : 'CK') + ' cadastrada ainda.</p></section>');
       box.querySelectorAll('[data-aba]').forEach(function (b) { b.addEventListener('click', function () { aba = b.getAttribute('data-aba'); desenhar(); }); });
       var bn = box.querySelector('#ec-novo'); if (bn) bn.addEventListener('click', function () { editar({}); });
       box.querySelectorAll('[data-ed]').forEach(function (b) { b.addEventListener('click', function () { editar(lista[aba].filter(function (x) { return x.id === b.getAttribute('data-ed'); })[0]); }); });
@@ -475,6 +480,7 @@
     var G = window.CF.agendaG, T = G.TIPOS_ESP, pode = window.CF.perm.pode('config_modelos');
     var st = { ano: String(new Date().getFullYear()), tipo: '' }, lista = [];
     area.innerHTML = cabecalho('Feriados e eventos', 'Aparecem na Agenda e na Google Agenda. Não travam dias, mas o sistema pergunta antes de marcar uma turma num feriado, ponto facultativo ou evento da Kolping Estadual.') + '<div id="fe"></div>';
+    ui.seletorVisao(area, 'cfg-feriados', 'cards');
     var box = area.querySelector('#fe');
     function br(d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }
     async function carregar() { lista = await G.especiais(); desenhar(); }
@@ -484,11 +490,12 @@
       box.innerHTML = '<div class="pt-filtros">' + Object.keys(anos).sort().map(function (a) { return '<button type="button" class="pt-chip' + (a === st.ano ? ' on' : '') + '" data-ano="' + a + '">' + a + '</button>'; }).join('') +
         '<span style="width:12px"></span>' + [['', 'Todos']].concat(Object.keys(T).map(function (k) { return [k, T[k].nome]; })).map(function (t) { return '<button type="button" class="pt-chip' + (st.tipo === t[0] ? ' on' : '') + '" data-tipo="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') +
         (pode ? '<span style="margin-left:auto;display:flex;gap:8px"><button type="button" class="btn btn-p" id="fe-pdf">⬆ Importar eventos (PDF)</button><button type="button" class="btn btn-pri btn-p" id="fe-novo">+ Adicionar</button></span>' : '') + '</div>' +
-        '<section class="card tabela-card">' + (vis.length ? '<div class="tabela-rolar"><table class="tabela"><thead><tr><th>Data</th><th>Evento</th><th>Tipo</th><th></th></tr></thead><tbody>' + vis.map(function (e) {
-          return '<tr><td style="white-space:nowrap">' + br(e.data_ini) + (e.data_fim !== e.data_ini ? ' a ' + br(e.data_fim) : '') + '</td><td><b>' + esc(e.titulo) + '</b>' + (e.detalhe ? '<small class="dica" style="display:block">' + esc(e.detalhe) + '</small>' : '') + '</td>' +
-            '<td><span class="fe-tipo" style="--c:' + T[e.tipo].cor + '">' + esc(T[e.tipo].nome) + '</span></td><td style="text-align:right;white-space:nowrap">' +
-            (pode ? '<button type="button" class="btn btn-p" data-ed="' + e.id + '">Editar</button> <button type="button" class="btn btn-p btn-perigo" data-ex="' + e.id + '">Excluir</button>' : '') + '</td></tr>';
-        }).join('') + '</tbody></table></div>' : '<p class="dica" style="margin:8px 0">Nada cadastrado neste ano' + (st.tipo ? ' para este tipo' : '') + '.</p>') + '</section>';
+        (vis.length ? ui.grade(vis.map(function (e) {
+          var dias = br(e.data_ini) + (e.data_fim !== e.data_ini ? ' a ' + br(e.data_fim) : '');
+          return ui.card({ cor: T[e.tipo].cor, lead: '<span class="cv-ico">' + (e.tipo === 'feriado' ? '🗓️' : e.tipo === 'facultativo' ? '📅' : '⭐') + '</span>', kicker: esc(T[e.tipo].nome).toUpperCase(), titulo: esc(e.titulo), sub: esc(e.detalhe || ''),
+            selo: ['DIA', br(e.data_ini).slice(0, 5)], corpo: [['cal', 'QUANDO', dias]],
+            acoes: pode ? '<button type="button" class="btn btn-p" data-ed="' + e.id + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-ex="' + e.id + '">Excluir</button>' : '' });
+        })) : '<section class="card bloco"><p class="dica" style="margin:0">Nada cadastrado neste ano' + (st.tipo ? ' para este tipo' : '') + '.</p></section>');
       box.querySelectorAll('[data-ano]').forEach(function (b) { b.addEventListener('click', function () { st.ano = b.getAttribute('data-ano'); desenhar(); }); });
       box.querySelectorAll('[data-tipo]').forEach(function (b) { b.addEventListener('click', function () { st.tipo = b.getAttribute('data-tipo'); desenhar(); }); });
       var bp = box.querySelector('#fe-pdf'); if (bp) bp.addEventListener('click', function () { window.CF.importarEventos.abrir(function () { carregar(); G.sincronizar(true); }); });
