@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  var VERSAO_APP = '1.15.1';
+  var VERSAO_APP = '1.15.2';
   var SB = { url: 'https://nctyfeoifbuloihidabg.supabase.co', chave: 'sb_publishable_PPZ9u2KDQa9UjnWjVBa8fA_oexm1iHh' };
   var app = document.getElementById('app'), M = window.CF.testesMotor, esc = window.CF.ui.esc;
   var LOGO = 'img/gol_dark.png';
@@ -194,7 +194,7 @@
     try {
       var inf = await infoAparelho();
       var r = await rpc('tablet_pedir', { p_segredo: seg, p_aparelho: inf.aparelho, p_sistema: inf.sistema, p_navegador: inf.navegador });
-      if (r.situacao === 'rejeitado') { await kv.apagar('pedidoSegredo'); box.innerHTML = '<p><b>O pedido deste tablet foi rejeitado.</b></p><button type="button" class="bpri" id="denovo">Fazer um novo pedido</button>'; document.getElementById('denovo').addEventListener('click', function () { telaNumero(); }); return; }
+      if (r.situacao === 'rejeitado' || r.situacao === 'vencido') { await kv.apagar('pedidoSegredo'); box.innerHTML = '<p><b>' + (r.situacao === 'vencido' ? 'O pedido venceu (mais de 24 horas sem resposta).' : 'O pedido deste tablet foi rejeitado.') + '</b></p><button type="button" class="bpri" id="denovo">Fazer um novo pedido</button>'; document.getElementById('denovo').addEventListener('click', function () { telaNumero(); }); return; }
       var qr = ''; try { var q = window.qrcode(0, 'M'); q.addData('GOLT-PEDIDO:' + r.codigo); q.make(); qr = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true }); } catch (e) {}
       box.innerHTML = '<p style="margin:0 0 10px">Peça a um administrador para ler este QR Code na Classificação Final › Configurações › Tablets › <b>Ler QR do tablet</b>.</p>' +
         '<div style="display:inline-block;background:#fff;padding:10px;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.12);width:min(240px,60vw)">' + qr.replace('<svg ', '<svg style="width:100%;height:auto;display:block" ') + '</div>' +
@@ -209,7 +209,7 @@
             clearInterval(pollPedido); E.chave = s.chave; await kv.gravar('chave', s.chave); await kv.gravar('tablet', s.tablet); await kv.apagar('pedidoSegredo');
             var st = document.getElementById('ped-st'); if (st) { st.style.background = 'rgba(63,166,107,.2)'; st.style.color = '#1f6b40'; st.textContent = '✓ Tablet liberado: ' + ((s.tablet && s.tablet.nome) || ''); }
             await baixar(true); setTimeout(telaEntrada, 1200);
-          } else if (s.situacao === 'rejeitado') { clearInterval(pollPedido); telaLigar(); }
+          } else if (s.situacao === 'rejeitado' || s.situacao === 'vencido') { clearInterval(pollPedido); telaLigar(); }
           else if (s.situacao === 'inexistente') { clearInterval(pollPedido); await kv.apagar('pedidoSegredo'); telaNumero(); }
         } catch (e) {}
       }, 4000);
@@ -281,10 +281,13 @@
     var info; try { info = await rpc('tablet_etiqueta_info', { p_tablet: id }); } catch (e) { try { sessionStorage.removeItem('golt_etq'); } catch (e2) {} aviso('Sem internet ou etiqueta não reconhecida.', 'erro'); inicioLigar(); return; }
     if (!info) { aviso('Etiqueta não reconhecida.', 'erro'); inicioLigar(); return; }
     try { sessionStorage.removeItem('golt_etq'); } catch (e) {}
-    app.innerHTML = '<div class="entrada" style="background:var(--fundo)"><h1>Etiqueta do ' + esc(info.nome) + '</h1><p class="sub">Escolha como ligar este aparelho como ' + esc(info.nome) + '.</p><div class="cdados" style="max-width:520px">' + caixaInstalar() +
-      '<button type="button" class="esc-b" id="etq-ped"><b>Pedir liberação para a equipe</b><small>O pedido aparece em Tablets › Pedidos já como ' + esc(info.nome) + '. Alguém da equipe libera num toque.</small></button>' +
-      '<button type="button" class="esc-b" id="etq-pin"><b>Liberar agora com o PIN</b><small>Um avaliador ou administrador digita o PIN aqui. Fica registrado quem liberou.</small></button>' +
-      '<p class="sub" style="font-size:12.5px">O aparelho que estava como ' + esc(info.nome) + ' deixa de funcionar.</p><button type="button" class="bsec" id="etq-v">Voltar</button></div></div>';
+    var nEtq = String(info.etiqueta || String(info.nome || '').replace(/\D/g, '') || '?'), inst = caixaInstalar();
+    app.innerHTML = '<div class="etq-w"><div class="etq-c"><div class="etq-h"><img src="../assets/img/gol_dark.png" alt=""><div class="etq-t"><small>ETIQUETA LIDA</small><b>Ligar este aparelho</b></div><span class="etq-s"><small>TABLET</small><i>' + esc(nEtq) + '</i></span></div>' +
+      (info.ligado ? '<div class="etq-st al">⚠ Este número já está ligado em outro aparelho. Se continuar, o aparelho antigo deixa de funcionar.</div>' : '<div class="etq-st ok">● Pronto para ligar neste aparelho</div>') + '</div>' +
+      (inst ? '<div class="etq-p">PASSO 1 · INSTALAR</div>' + inst + '<div class="etq-p">PASSO 2 · LIGAR</div>' : '<div class="etq-p">LIGAR</div>') +
+      '<button type="button" class="etq-o pri" id="etq-ped"><span class="ic">📨</span><span><b>Pedir liberação<em>MAIS FÁCIL</em></b><small>A equipe libera em Tablets › Pedidos. O pedido já chega como ' + esc(info.nome) + '.</small></span><span class="ar">›</span></button>' +
+      '<button type="button" class="etq-o" id="etq-pin"><span class="ic">🔑</span><span><b>Liberar agora com o PIN</b><small>Um avaliador digita o PIN neste tablet. Fica registrado quem liberou.</small></span><span class="ar">›</span></button>' +
+      '<button type="button" class="etq-v" id="etq-v">← Voltar</button></div>';
     document.getElementById('etq-v').addEventListener('click', function () { inicioLigar(); }); ligarInstalar();
     document.getElementById('etq-ped').addEventListener('click', function () { pedirComo(id, info.nome); });
     document.getElementById('etq-pin').addEventListener('click', async function () {
@@ -875,7 +878,7 @@
   function instalado() { try { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch (e) { return false; } }
   function caixaInstalar() {
     if (instalado()) return '';
-    return '<div class="aviso-i" style="text-align:left">📲 <b>Deixe o app neste tablet:</b> no Chrome, toque no menu <b>⋮</b> › <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>). Depois, abra pelo ícone <b>Gol Testes</b>.' +
+    return '<div class="etq-i"><span class="n">1</span><div>No Chrome, toque em <b>⋮</b> › <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>). Depois abra pelo ícone <b>Gol Testes</b>.' +
       '<br><button type="button" class="bpri" id="etq-inst" style="margin-top:8px' + (convite ? '' : ';display:none') + '">Instalar o app agora</button></div>';
   }
   function ligarInstalar() {

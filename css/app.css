@@ -2238,3 +2238,9 @@ html[data-tema="escuro"] .tb-st.tb-app { color: #c9bff5; }
 .lp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; border-radius: 99px; background: #fff6f0; border: 1px solid #f3c7a8; font-size: 12px; } .lp-chip b { color: #e0631f; }
 .lp-chip button { border: 0; background: rgba(0,0,0,.06); width: 20px; height: 20px; border-radius: 50%; cursor: pointer; line-height: 1; }
 .ed-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; } .ed-row input[data-a] { flex: 1; } .ed-p { display: flex; gap: 4px; align-items: center; font-size: 12px; white-space: nowrap; }
+
+/* 4.31.13 */
+[data-vis="lista"] .tb3-cab img { width: 32px; height: 32px; background: #231f1f; padding: 2px; box-sizing: border-box; box-shadow: 0 0 0 2px rgba(238,115,48,.7); }
+.e3-topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .e3-topo h2 { flex: 1; margin: 0 0 4px; }
+.lp-nums { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px 12px 0 16px; } .lp-nums span { font-size: 11px; font-weight: 700; color: #e0631f; background: #fff6f0; border: 1px solid #f3c7a8; border-radius: 99px; padding: 2px 8px; }
+.lp-salvo { margin-left: auto; font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #2f7a4c; }
