@@ -168,6 +168,7 @@
       '<div class="segmentos abas-proc" role="tablist" id="abas-p"></div>' +
       '<div class="barra"><label class="busca">' + ui.icone('busca', 17) + '<span class="sr">Buscar</span><input type="search" id="busca-p" placeholder="Buscar por empresa, vaga ou processo"></label><select class="entrada oculto" id="ano-p" aria-label="Ano" style="width:170px"></select></div>' +
       '<div class="filtros" id="filtros" role="group" aria-label="Situação"></div><div id="procs"><div class="girando" style="margin:30px auto"></div></div>';
+    ui.seletorVisao(area, ESC ? 'profiling-escolas' : 'profiling-empresas', 'cards');
     var procs = [], empresas = [], ag = null, nJovens = {};
     try { var r = await Promise.all([dados.processos.listar(), dados.empresas.listar().catch(function () { return []; }), dados.agenda.carregarTudo().catch(function () { return null; }), dados.jovens.todasParticipacoes().catch(function () { return []; })]); procs = r[0]; empresas = r[1]; ag = r[2];
       r[3].forEach(function (x) { nJovens[x.processo_id] = (nJovens[x.processo_id] || 0) + 1; });
@@ -212,10 +213,12 @@
       }
       box.innerHTML = '<div class="procs">' + itens.map(function (p) {
         var e = ESC ? { nome_fantasia: nomeOrigens(ori, p.id) || 'Sem origem' } : (porId(empresas, p.empresa_id) || {}), cor = (SITUACOES[p.situacao] || SITUACOES.montagem)[1];
-        return '<div class="card proc" role="link" tabindex="0" data-href="#/processos/' + p.id + '" style="--sc:' + cor + '">' +
-          '<div class="proc-cab">' + (ESC ? '<span class="logo-mini logo-esc">🎓</span>' : logoHTML(e)) + '<div class="proc-tit"><h3>' + esc(e.nome_fantasia || 'Empresa') + '</h3><small>' + esc(p.vaga) + ' · ' + esc(p.identificacao) + '</small>' +
-          '<div>' + selo(p.situacao) + '</div></div></div>' +
-          '<div class="nums"><div><b>' + turmasDe(ag, p.id).length + '</b><span>turmas</span></div><div><b>' + (nJovens[p.id] || 0) + '</b><span>jovens</span></div><div><b>' + esc(periodoReal(ag, p)) + '</b><span>período</span></div></div>' +
+        var per = periodoReal(ag, p);
+        return '<div class="tb-c3 proc proc3" role="link" tabindex="0" data-href="#/processos/' + p.id + '" style="--c:' + cor + ';--sc:' + cor + '">' +
+          '<div class="tb3-cab">' + (ESC ? '<span class="logo-mini logo-esc">🎓</span>' : logoHTML(e)) + '<div class="tb3-t"><small class="e3-k">' + (ESC ? 'PROFILING ESCOLAS' : 'PROFILING EMPRESA') + (p.identificacao ? ' · ' + esc(p.identificacao).toUpperCase() : '') + '</small><b>' + esc(e.nome_fantasia || 'Empresa') + '</b><small class="cv-sub">' + esc(p.vaga || '') + '</small></div>' +
+          '<span class="tb3-selo cv-selo"><small>PERÍODO</small><i>' + esc(per) + '</i></span></div>' +
+          '<div class="tb3-st cv-st">' + selo(p.situacao) + '</div>' +
+          '<div class="nums"><div><b>' + turmasDe(ag, p.id).length + '</b><span>turmas</span></div><div><b>' + (nJovens[p.id] || 0) + '</b><span>' + (ESC ? 'alunos' : 'jovens') + '</span></div><div><b>' + esc(per) + '</b><span>período</span></div></div>' +
           areaAvaliar(p, turmasDe(ag, p.id).map(function (t) { return { id: t.id, nome: t.nome, dias: diasDaTurma(ag, t.id) }; })) + '</div>';
       }).join('') + '</div>';
       carregarLogos(box);

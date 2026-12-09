@@ -487,7 +487,7 @@
     var ABAS = [['lista', 'Tablets'], ['ped', 'Pedidos'], ['res', 'Resultados recebidos'], ['fotos', 'Fotos para aprovar'], ['hist', 'Histórico'], ['conf', 'Instalar e configurar']];
     var abaTb = 'lista'; try { abaTb = localStorage.getItem('cf_tb_aba') || 'lista'; } catch (e) {}
     area.innerHTML = '<header class="cabecalho"><div><h1>Tablets</h1><p>Projeto Gol Testes · tablets liberados, pedidos, resultados e configurações do app</p></div>' +
-      '<div class="botoes-topo"><button type="button" class="btn" id="tb-etq">' + ui.icone('impressora', 17) + 'Imprimir etiquetas</button><button type="button" class="btn" id="tb-novo">' + ui.icone('mais', 17) + 'Cadastrar com código</button><button type="button" class="btn btn-pri" id="tb-qr">' + ui.icone('camera', 17) + 'Ler QR do tablet</button></div></header>' +
+      '<div class="botoes-topo"><button type="button" class="btn" id="tb-etq">' + ui.icone('impressora', 17) + 'Imprimir etiquetas</button><button type="button" class="btn" id="tb-novo">' + ui.icone('mais', 17) + 'Cadastrar com código</button><button type="button" class="btn" id="tb-port">' + ui.icone('papel', 17) + 'Lista para portaria</button><button type="button" class="btn btn-pri" id="tb-qr">' + ui.icone('camera', 17) + 'Ler QR do tablet</button></div></header>' +
       '<div class="tb-kp" id="tb-kp"></div>' +
       '<nav class="tb-abas" role="tablist">' + ABAS.map(function (a) { return '<button type="button" role="tab" data-tbaba="' + a[0] + '">' + a[1] + '<em id="tb-n-' + a[0] + '" hidden></em></button>'; }).join('') + '</nav>' +
       '<div class="tb-pn" data-pn="lista"><div id="tb-lista"><div class="girando" style="margin:30px auto"></div></div><p class="dica">Se um tablet sumir, use "⋯ › Desativar": a chave dele para de funcionar na hora. Os resultados que ele já enviou continuam valendo.</p></div>' +
@@ -644,6 +644,136 @@
       }
       (async function () { try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); video.srcObject = stream; await video.play(); quadro(); } catch (e) { el.querySelector('.dica').textContent = 'Não foi possível abrir a câmera. Digite o pedido que aparece no tablet.'; } })();
     }
+    /* ---------- 4.31.12 · Lista para portaria (tablets lidos pela etiqueta) ---------- */
+    var PORT_PADRAO = { responsaveis: [{ nome: 'Everton Miekusz Salgado de Vasconcellos', rg: '27.049.392-X', padrao: true }, { nome: 'Rachel Costa Lopes Fusco', rg: '23.653.469-5', padrao: true }], veiculos: [{ descricao: 'Renault / Logan / Preto', placa: 'PXZ-7305', padrao: true }] };
+    async function listaPortaria() {
+      var cad = null; try { cad = (await q(sb.from('configuracoes').select('portaria').eq('id', 1)))[0].portaria; } catch (e) { ui.toast('Falta rodar o SQL fase6_38 (cadastro de responsáveis e veículos).', 'erro'); return; }
+      cad = cad && cad.responsaveis ? cad : JSON.parse(JSON.stringify(PORT_PADRAO));
+      var selR = {}, selV = null, sel = [], ativo = false, stream = null, ultimo = '', ultimoEm = 0;
+      cad.responsaveis.forEach(function (r, i) { if (r.padrao) selR[i] = true; });
+      cad.veiculos.forEach(function (v, i) { if (v.padrao && selV == null) selV = i; });
+      function tb(id) { return lista.filter(function (x) { return x.id === id; })[0]; }
+      function num(t) { return String(t.etiqueta || t.nome.replace(/\D/g, '') || '').padStart(2, '0'); }
+      var j = ui.janela({ titulo: 'Lista para portaria', largura: 760, confirmarDescarte: false, corpo:
+        '<p class="dica" style="margin:0 0 10px">Lista dos tablets que vão para a empresa, para a portaria liberar a entrada. Leia o QR da <b>etiqueta</b> de cada tablet (o mesmo de ligar).</p>' +
+        '<label class="campo"><span>Empresa <span class="obrig">*</span></span><input class="entrada" id="lp-emp" maxlength="120"></label>' +
+        '<div class="lp-g"><div><div class="lp-t">Responsáveis <button type="button" class="lp-ed" data-ed="r">Editar</button></div><div id="lp-r"></div></div>' +
+        '<div><div class="lp-t">Veículo <button type="button" class="lp-ed" data-ed="v">Editar</button></div><div id="lp-v"></div></div></div>' +
+        '<div class="lp-t" style="margin-top:14px">Tablets <span id="lp-n" class="pill">0</span></div>' +
+        '<div class="lp-acoes"><button type="button" class="btn btn-pri" id="lp-ler">' + ui.icone('camera', 17) + 'Ler etiquetas</button><select class="entrada" id="lp-mao"></select></div>' +
+        '<div id="lp-cam" hidden><video id="lp-video" playsinline muted></video><canvas id="lp-cv" hidden></canvas><div id="lp-msg" class="lp-msg">Aponte para a etiqueta do tablet.</div><button type="button" class="btn" id="lp-parar">Concluir leitura</button></div>' +
+        '<div id="lp-sel" class="lp-sel"></div>',
+        botoes: [{ texto: 'Fechar', acao: 'fechar' }, { texto: 'Baixar PDF', principal: true, aoClicar: function () { return gerar(); } }],
+        aoFechar: function () { parar(); } });
+      var el = j.elemento;
+      function pintarR() {
+        el.querySelector('#lp-r').innerHTML = cad.responsaveis.length ? cad.responsaveis.map(function (r, i) { return '<label class="lp-op"><input type="checkbox" data-r="' + i + '"' + (selR[i] ? ' checked' : '') + '><span><b>' + esc(r.nome) + '</b><small>RG ' + esc(r.rg || '—') + '</small></span></label>'; }).join('') : '<p class="dica">Nenhum responsável cadastrado.</p>';
+        el.querySelectorAll('[data-r]').forEach(function (c) { c.addEventListener('change', function () { selR[c.getAttribute('data-r')] = c.checked; }); });
+      }
+      function pintarV() {
+        el.querySelector('#lp-v').innerHTML = cad.veiculos.map(function (v, i) { return '<label class="lp-op"><input type="radio" name="lp-vv" data-v="' + i + '"' + (selV === i ? ' checked' : '') + '><span><b>' + esc(v.descricao) + '</b><small>Placa ' + esc(v.placa || '—') + '</small></span></label>'; }).join('') +
+          '<label class="lp-op"><input type="radio" name="lp-vv" data-v="-1"' + (selV == null ? ' checked' : '') + '><span><b>Sem veículo</b></span></label>';
+        el.querySelectorAll('[data-v]').forEach(function (c) { c.addEventListener('change', function () { var k = +c.getAttribute('data-v'); selV = k < 0 ? null : k; }); });
+      }
+      function pintarSel() {
+        el.querySelector('#lp-n').textContent = sel.length;
+        el.querySelector('#lp-sel').innerHTML = sel.length ? sel.map(function (id) { var t = tb(id); return '<span class="lp-chip"><b>TABLET ' + esc(num(t)) + '</b> ' + esc((t.modelo || '').replace(/^Samsung\s*/i, '')) + '<button type="button" data-tira="' + id + '" aria-label="Tirar">×</button></span>'; }).join('') : '<p class="dica" style="margin:4px 0 0">Nenhum tablet na lista ainda.</p>';
+        el.querySelectorAll('[data-tira]').forEach(function (b) { b.addEventListener('click', function () { sel = sel.filter(function (x) { return x !== b.getAttribute('data-tira'); }); pintarSel(); }); });
+        var fora = lista.filter(function (t) { return sel.indexOf(t.id) < 0; }).sort(function (a, b) { return num(a).localeCompare(num(b), 'pt', { numeric: true }); });
+        el.querySelector('#lp-mao').innerHTML = '<option value="">+ Incluir à mão…</option>' + fora.map(function (t) { return '<option value="' + t.id + '">TABLET ' + esc(num(t)) + ' · ' + esc((t.modelo || '').replace(/^Samsung\s*/i, '')) + '</option>'; }).join('');
+      }
+      function incluir(id) { var t = tb(id); if (!t) return 'nao'; if (sel.indexOf(id) >= 0) return 'ja'; sel.push(id); sel.sort(function (a, b) { return num(tb(a)).localeCompare(num(tb(b)), 'pt', { numeric: true }); }); pintarSel(); return 'ok'; }
+      el.querySelector('#lp-mao').addEventListener('change', function (e) { if (e.target.value) incluir(e.target.value); });
+      // editar cadastro de responsáveis e veículos
+      el.querySelectorAll('[data-ed]').forEach(function (b) { b.addEventListener('click', function () { editar(b.getAttribute('data-ed')); }); });
+      function editar(tipo) {
+        var R = tipo === 'r', itens = JSON.parse(JSON.stringify(R ? cad.responsaveis : cad.veiculos));
+        var e = ui.janela({ titulo: R ? 'Responsáveis cadastrados' : 'Veículos cadastrados', largura: 620, corpo: '<p class="dica" style="margin:0 0 8px">Marque "padrão" para já vir marcado na lista.</p><div id="ed-l"></div><button type="button" class="btn" id="ed-add" style="margin-top:8px">' + ui.icone('mais', 16) + 'Adicionar</button>',
+          botoes: [{ texto: 'Cancelar', acao: 'fechar' }, { texto: 'Salvar', principal: true, aoClicar: async function (f) {
+            var novos = [].map.call(f.querySelectorAll('.ed-row'), function (r) { var a = r.querySelector('[data-a]').value.trim(), b2 = r.querySelector('[data-b]').value.trim(), p = r.querySelector('[data-p]').checked; return R ? { nome: a, rg: b2, padrao: p } : { descricao: a, placa: b2.toUpperCase(), padrao: p }; }).filter(function (x) { return R ? x.nome : x.descricao; });
+            var c2 = JSON.parse(JSON.stringify(cad)); if (R) c2.responsaveis = novos; else c2.veiculos = novos;
+            try { var r2 = await sb.from('configuracoes').update({ portaria: c2 }).eq('id', 1); if (r2.error) throw r2.error; } catch (er) { erro(er); return false; }
+            cad = c2; if (R) { selR = {}; cad.responsaveis.forEach(function (x, i) { if (x.padrao) selR[i] = true; }); pintarR(); } else { selV = null; cad.veiculos.forEach(function (x, i) { if (x.padrao && selV == null) selV = i; }); pintarV(); }
+            ui.toast('Cadastro salvo.', 'ok');
+          } }] });
+        var l = e.elemento.querySelector('#ed-l');
+        function linha(x) { var d = document.createElement('div'); d.className = 'ed-row'; d.innerHTML = '<input class="entrada" data-a placeholder="' + (R ? 'Nome completo' : 'Marca / Modelo / Cor') + '" value="' + esc(R ? x.nome || '' : x.descricao || '') + '"><input class="entrada" data-b placeholder="' + (R ? 'RG' : 'Placa') + '" value="' + esc(R ? x.rg || '' : x.placa || '') + '" style="max-width:150px"><label class="ed-p"><input type="checkbox" data-p' + (x.padrao ? ' checked' : '') + '> padrão</label><button type="button" class="janela-x" aria-label="Remover">×</button>'; d.querySelector('.janela-x').addEventListener('click', function () { d.remove(); }); l.appendChild(d); }
+        itens.forEach(linha); e.elemento.querySelector('#ed-add').addEventListener('click', function () { linha({}); });
+      }
+      // câmera: lê uma etiqueta atrás da outra
+      var video = el.querySelector('#lp-video'), canvas = el.querySelector('#lp-cv'), c2d = canvas.getContext('2d', { willReadFrequently: true }), det = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null, msgT;
+      function msg(t, cls) { var m = el.querySelector('#lp-msg'); m.textContent = t; m.className = 'lp-msg ' + (cls || ''); clearTimeout(msgT); msgT = setTimeout(function () { m.textContent = 'Aponte para a próxima etiqueta.'; m.className = 'lp-msg'; }, 2200); }
+      function parar() { ativo = false; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; var c = el.querySelector('#lp-cam'); if (c) c.hidden = true; }
+      function achou(txt) {
+        var agora = Date.now(); if (txt === ultimo && agora - ultimoEm < 2500) return; ultimo = txt; ultimoEm = agora;
+        var mt = String(txt || '').match(/[?&]t=([0-9a-f-]{36})/i); if (!mt) { msg('Este QR não é de etiqueta de tablet.', 'al'); return; }
+        var r = incluir(mt[1]), t = tb(mt[1]);
+        if (r === 'ok') { msg('✓ TABLET ' + num(t) + ' entrou na lista', 'ok'); if (navigator.vibrate) navigator.vibrate(80); }
+        else if (r === 'ja') msg('TABLET ' + num(t) + ' já está na lista', 'al'); else msg('Etiqueta de um tablet que não está cadastrado.', 'al');
+      }
+      async function quadro() {
+        if (!ativo || !document.body.contains(video)) return;
+        try { if (video.readyState >= 2) {
+          if (det) { var cs = await det.detect(video); if (cs[0]) achou(cs[0].rawValue); }
+          else if (window.jsQR) { var w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 640 / w); canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); c2d.drawImage(video, 0, 0, canvas.width, canvas.height); var img = c2d.getImageData(0, 0, canvas.width, canvas.height), rq = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' }); if (rq) achou(rq.data); }
+        } } catch (e) {}
+        setTimeout(quadro, 180);
+      }
+      el.querySelector('#lp-ler').addEventListener('click', async function () {
+        if (ativo) return; el.querySelector('#lp-cam').hidden = false;
+        try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); video.srcObject = stream; await video.play(); ativo = true; quadro(); }
+        catch (e) { el.querySelector('#lp-msg').textContent = 'Não foi possível abrir a câmera. Permita o uso da câmera ou inclua os tablets à mão.'; }
+      });
+      el.querySelector('#lp-parar').addEventListener('click', parar);
+      pintarR(); pintarV(); pintarSel();
+      async function gerar() {
+        var emp = el.querySelector('#lp-emp').value.trim();
+        if (!emp) { ui.toast('Digite a empresa.', 'erro'); el.querySelector('#lp-emp').focus(); return false; }
+        if (!sel.length) { ui.toast('Inclua pelo menos um tablet.', 'erro'); return false; }
+        parar();
+        try {
+          var P = window.CF.pdf, doc = await P.novo(), im = await Promise.all([P.imagem('assets/img/kolping_light.png'), P.imagem('assets/img/gol_light.png')]);
+          var W = 210, M = 14, y, resp = cad.responsaveis.filter(function (r, i) { return selR[i]; }), vei = selV == null ? null : cad.veiculos[selV];
+          var agora = new Date(), quando = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+          function img(o, x, yy, h, dir) { if (!o) return; var w = o.w * h / o.h; doc.addImage(o.url, o.tipo, dir ? x - w : x, yy, w, h); }
+          function rod() { doc.setDrawColor('#ece6e2'); doc.setLineWidth(0.3); doc.line(M, 279, W - M, 279);
+            doc.setFont('P', 'normal'); doc.setFontSize(7.5); doc.setTextColor('#8a7f7a'); doc.text('Lista gerada pela Classificação Final em ' + quando, M, 290.5);
+            doc.setFont('P', 'bold'); doc.setFontSize(8); doc.setTextColor('#231f1f'); doc.text('Kolping Estadual de São Paulo', W - M, 283, { align: 'right' });
+            doc.setFont('P', 'normal'); doc.setTextColor('#6a605c'); doc.text('R. Rio Branco, 36 · Cohab II · Carapicuíba - SP', W - M, 286.8, { align: 'right' }); doc.text('CEP 06326-030 · (11) 4183-6018', W - M, 290.5, { align: 'right' }); }
+          function cab() { img(im[0], M, 12, 11); img(im[1], W - M, 10.5, 14, true); doc.setDrawColor('#ee7330'); doc.setLineWidth(0.9); doc.line(M, 27, W - M, 27); }
+          var COLS = [[M, 7, '#'], [M + 7, 25, 'TABLET'], [M + 32, 44, 'MODELO (SAMSUNG)'], [M + 76, 38, 'IMEI / Nº DE SÉRIE'], [M + 114, W - 2 * M - 114, 'CONTA (E-MAIL)']];
+          function cabTab() { doc.setFillColor('#2d2626'); doc.rect(M, y, W - 2 * M, 8, 'F'); doc.setFont('P', 'bold'); doc.setFontSize(7); doc.setTextColor('#ffffff'); COLS.forEach(function (c) { doc.text(c[2], c[0] + 2, y + 5.2); }); y += 8; }
+          cab(); y = 37;
+          doc.setFont('P', 'bold'); doc.setFontSize(15); doc.setTextColor('#231f1f'); doc.text('Relação de equipamentos', M, y);
+          doc.setFont('P', 'normal'); doc.setFontSize(9); doc.setTextColor('#6a605c'); doc.text('Projeto Gol Jovens Talentos · tablets usados na aplicação dos testes', M, y + 5.5);
+          y += 11;
+          var hBox = 14 + (resp.length ? 6 + resp.length * 5 : 0) + (vei ? 11 : 0), y0 = y;
+          doc.setDrawColor('#e3dcd8'); doc.setLineWidth(0.3); doc.roundedRect(M, y, W - 2 * M, hBox, 2.5, 2.5, 'S'); y += 5.5;
+          function rot(t) { doc.setFont('P', 'bold'); doc.setFontSize(6.5); doc.setTextColor('#8a7f7a'); doc.text(t, M + 5, y); y += 4.5; }
+          function par(a, b) { doc.setFont('P', 'bold'); doc.setFontSize(10); doc.setTextColor('#231f1f'); doc.text(a, M + 5, y); if (b) { var w = doc.getTextWidth(a); doc.setFont('P', 'normal'); doc.setFontSize(9); doc.setTextColor('#4a413d'); doc.text(' – ' + b, M + 5 + w, y); } y += 5; }
+          rot('EMPRESA'); par(emp);
+          if (resp.length) { y += 1.5; rot('RESPONSÁVEIS PELOS EQUIPAMENTOS'); resp.forEach(function (r) { par(r.nome, r.rg ? 'RG ' + r.rg : ''); }); }
+          if (vei) { y += 1.5; rot('VEÍCULO'); par(vei.descricao, vei.placa ? 'Placa ' + vei.placa : ''); }
+          y = y0 + hBox + 5; cabTab();
+          sel.forEach(function (id, i) {
+            if (y > 268) { rod(); doc.addPage(); cab(); y = 34; cabTab(); }
+            var t = tb(id); if (i % 2) { doc.setFillColor('#faf7f5'); doc.rect(M, y, W - 2 * M, 8.5, 'F'); }
+            doc.setDrawColor('#ece6e2'); doc.setLineWidth(0.2); doc.line(M, y + 8.5, W - M, y + 8.5);
+            var yy = y + 5.5; doc.setFont('P', 'normal'); doc.setFontSize(8.5); doc.setTextColor('#231f1f'); doc.text(String(i + 1), COLS[0][0] + 2, yy);
+            doc.setFont('P', 'bold'); doc.setTextColor('#e0631f'); doc.text('TABLET ' + num(t), COLS[1][0] + 2, yy);
+            doc.setFont('P', 'normal'); doc.setTextColor('#231f1f'); doc.text(doc.splitTextToSize((t.modelo || '—').replace(/^Samsung\s*/i, ''), COLS[2][1] - 3)[0], COLS[2][0] + 2, yy);
+            doc.setFontSize(8); doc.text(t.imei ? 'IMEI ' + t.imei : (t.numero_serie ? 'Série ' + t.numero_serie : '—'), COLS[3][0] + 2, yy);
+            doc.setFontSize(7.5); doc.setTextColor('#4a413d'); doc.text(t.email_conta || '—', COLS[4][0] + 2, yy);
+            y += 8.5;
+          });
+          y += 6; doc.setFont('P', 'bold'); doc.setFontSize(9.5); doc.setTextColor('#231f1f'); doc.text('Total: ' + sel.length + ' tablet' + (sel.length > 1 ? 's' : ''), M, y);
+          rod();
+          P.baixar(doc.output('blob'), P.nomeArquivo(['Relacao de equipamentos', emp], 'pdf'));
+          ui.toast('PDF baixado.', 'ok');
+        } catch (e) { erro(e); }
+        return false;
+      }
+    }
     /* ---------- Modo de testes do app ---------- */
     async function modoBox() {
       var b = area.querySelector('#tb-modo'), lig = false;
@@ -701,6 +831,7 @@
       b.querySelectorAll('[data-hc]').forEach(function (x) { x.addEventListener('click', function () { catHist = x.getAttribute('data-hc'); historico(); }); });
     }
     area.querySelector('#tb-qr').addEventListener('click', lerQR);
+    area.querySelector('#tb-port').addEventListener('click', listaPortaria);
     area.querySelector('#tb-etq').addEventListener('click', etiquetas);
     modoBox(); pedidos(); fotosTablet();
     var pedTimer = setInterval(function () { if (!document.body.contains(area.querySelector('#tb-ped'))) { clearInterval(pedTimer); return; } pedidos(); }, 20000);
