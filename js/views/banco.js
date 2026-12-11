@@ -114,7 +114,7 @@
             '<button type="button" class="ico perigo" data-mrem="' + i + '" aria-label="Remover material">' + icone('lixo') + '</button></div>' +
             '<div class="novo-mat' + (m.novo ? '' : ' oculto') + '"><input class="entrada" data-m="nnome" placeholder="Nome do material *" maxlength="80" value="' + esc(m.novo ? m.novo.nome : '') + '">' +
             '<input class="entrada" data-m="nun" placeholder="Unidade (ex.: UN., ROLO, FOLHA)" maxlength="20" value="' + esc(m.novo ? m.novo.unidade : 'UN.') + '"></div></div>';
-        }).join('') || '<p class="dica">Nenhum material. Use "Adicionar material" se o teste precisar de algum.</p>';
+        }).join('') || '<p class="dica vz">Nenhum material. Use "Adicionar material" se o teste precisar de algum.</p>';
         caixaM.querySelectorAll('.mat-item-f').forEach(function (it) {
           var sel = it.querySelector('[data-m=mat]');
           sel.addEventListener('change', function () {
@@ -140,7 +140,7 @@
             '<input class="entrada" data-c="exib" aria-label="Nome que o avaliador vê" value="' + esc(l.nome_exibido || '') + '" maxlength="120" placeholder="Ex.: Trabalho em equipe">' +
             '<select class="entrada" data-c="comp" aria-label="Competência">' + (l.sem ? '<option value="" selected>— sem vínculo —</option>' : '') + opcoesCompetencias(l.competencia_id, true) + '</select>' +
             '<button type="button" class="ico perigo" data-rem="' + i + '" title="Remover" aria-label="Remover linha">' + icone('lixo') + '</button></div>' + blocoNovaComp(i) + '</div>';
-        }).join('') || '<p class="dica">Nenhuma competência ainda.</p>';
+        }).join('') || '<p class="dica vz">Nenhuma competência ainda.</p>';
         caixa.querySelectorAll('.comp-item').forEach(function (item) {
           var sel = item.querySelector('[data-c=comp]'), nc = item.querySelector('.nova-comp');
           sel.addEventListener('change', function () { nc.classList.toggle('oculto', sel.value !== NOVA); if (sel.value === NOVA) nc.querySelector('[data-nc=nome]').focus(); });
@@ -478,7 +478,7 @@
           '</div>' +
           (aberta ? '<div class="area-corpo">' + g.testes.map(cardTeste).join('') +
             (admin && a ? '<button type="button" class="add-teste" data-novo-em="' + a.id + '">' + ui.icone('mais', 16) + 'Novo teste em ' + esc(a.nome) + '</button>' : '') +
-            (!g.testes.length && !(admin && a) ? '<p class="dica">Nenhum teste nesta área.</p>' : '') + '</div>' : '') +
+            (!g.testes.length && !(admin && a) ? '<p class="dica vz">Nenhum teste nesta área.</p>' : '') + '</div>' : '') +
           '</section>';
       }).join('');
       ligar(box);

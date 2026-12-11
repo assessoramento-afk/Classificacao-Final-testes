@@ -55,14 +55,14 @@
           '<label class="campo"><span>Instruções para o jovem</span><textarea class="entrada" id="tt-instr" rows="3">' + esc(est.instrucoes || '') + '</textarea></label></section>' +
         explicacaoEd() +
         '<section class="card bloco"><h2 class="tt-h">Partes do teste <small class="dica">total possível: ' + String(total).replace('.', ',') + ' pontos</small></h2><div id="tt-partes">' +
-          (est.partes.length ? est.partes.map(parteEd).join('') : '<p class="dica">Nenhuma parte ainda. Escolha um tipo abaixo ou importe da planilha.</p>') + '</div>' +
+          (est.partes.length ? est.partes.map(parteEd).join('') : '<p class="dica vz">Nenhuma parte ainda. Escolha um tipo abaixo ou importe da planilha.</p>') + '</div>' +
           '<div class="tt-add"><span class="dica">+ Parte:</span>' + TIPOS.map(function (x) { return '<button type="button" class="btn btn-p" data-add="' + x[0] + '"' + (x[4] ? '' : ' disabled title="Entra na etapa T3"') + '>' + esc(x[1]) + (x[4] ? '' : ' · T3') + '</button>'; }).join('') + '</div></section>' +
         '<section class="card bloco"><h2 class="tt-h">Nota de 0 a 5 <small class="dica">a nota é a da maior faixa alcançada</small></h2>' +
           '<div class="tt-modo"><label><input type="radio" name="tt-modo" value="pontos"' + (est.modo_nota === 'pontos' ? ' checked' : '') + '> por pontos</label><label><input type="radio" name="tt-modo" value="percentual"' + (est.modo_nota === 'percentual' ? ' checked' : '') + '> por % do total (como nos Cartões)</label></div>' +
           '<div class="tt-faixas">' + est.faixas.slice().sort(function (a, b) { return b.nota - a.nota; }).map(function (f) {
             return '<label class="tt-fx tt-n' + f.nota + '"><b>' + f.nota + '</b><span>a partir de</span><input class="entrada" data-fx="' + f.nota + '" value="' + esc(String(f.min).replace('.', ',')) + '"><small>' + (est.modo_nota === 'percentual' ? '%' : 'pontos') + '</small></label>'; }).join('') + '</div></section>' +
         '<section class="card bloco"><h2 class="tt-h">Versões</h2>' + (versoes.length ? versoes.map(function (v, i) {
-          return '<div class="tt-ver"><b>v' + v.versao + '</b>' + ui.pill(i === 0 ? 'Nos tablets' : 'Anterior', i === 0 ? 'ok' : 'neu') + '<span>' + esc(v.nota || '—') + '</span><small>' + dataHora(v.publicada_em) + '</small></div>'; }).join('') : '<p class="dica">Nenhuma versão publicada ainda.</p>') +
+          return '<div class="tt-ver"><b>v' + v.versao + '</b>' + ui.pill(i === 0 ? 'Nos tablets' : 'Anterior', i === 0 ? 'ok' : 'neu') + '<span>' + esc(v.nota || '—') + '</span><small>' + dataHora(v.publicada_em) + '</small></div>'; }).join('') : '<p class="dica vz">Nenhuma versão publicada ainda.</p>') +
           '<p class="dica">Ao publicar, os tablets baixam a versão nova na próxima conexão. Turmas que já começaram este teste continuam na versão em que começaram.</p></section>';
       ligar();
     }
@@ -567,8 +567,8 @@
       b.innerHTML = '<div class="e3-topo"><h2>Pedidos de liberação ' + (pend.length ? '<span class="pill" style="background:#fff4dc;color:#8a6200">' + pend.length + ' pendente' + (pend.length > 1 ? 's' : '') + '</span>' : '') + '</h2>' +
         (semEtq.length ? '<button type="button" class="btn btn-perigo" id="tb-rej-todos">Rejeitar todos sem etiqueta (' + semEtq.length + ')</button>' : '') + '</div>' +
         '<p class="dica" style="margin:0 0 8px">Pelo QR da etiqueta, o pedido já vem com o número do tablet. Pedidos sem etiqueta criariam um tablet novo: prefira rejeitar e ler a etiqueta no aparelho. Pedido sem decisão por mais de 24 horas vence sozinho.</p>' +
-        (ps.length ? (pend.length ? '<div class="e3-sec">AGUARDANDO DECISÃO</div><div class="tb-gr2">' + pend.map(card).join('') + '</div>' : '<p class="dica">Nenhum pedido aguardando.</p>') +
-          (dec.length ? '<div class="e3-sec">ÚLTIMOS DECIDIDOS</div><div class="tb-gr2">' + dec.map(card).join('') + '</div>' : '') : '<p class="dica">Nenhum pedido ainda.</p>');
+        (ps.length ? (pend.length ? '<div class="e3-sec">AGUARDANDO DECISÃO</div><div class="tb-gr2">' + pend.map(card).join('') + '</div>' : '<p class="dica vz">Nenhum pedido aguardando.</p>') +
+          (dec.length ? '<div class="e3-sec">ÚLTIMOS DECIDIDOS</div><div class="tb-gr2">' + dec.map(card).join('') + '</div>' : '') : '<p class="dica vz">Nenhum pedido ainda.</p>');
       b.querySelectorAll('[data-ped]').forEach(function (x) { x.addEventListener('click', function () { abrirPedido(x.getAttribute('data-ped')); }); });
       var rt = b.querySelector('#tb-rej-todos');
       if (rt) rt.addEventListener('click', async function () {
@@ -680,12 +680,12 @@
         (vis.length ? '<div class="tb-gr2">' + vis.map(function (x) {
           var m = x.situacao === 'montagem', ids = ordTb(x.tablets || []), mostra = ids.slice(0, 12);
           return '<article class="tb-c3" style="--c:' + (m ? '#e0a100' : '#3FA66B') + '">' + cab3('LISTA PARA PORTARIA', esc(x.empresa || 'Sem empresa'), seloT('TABLETS', ids.length, '')) +
-            '<div class="tb3-st"><span class="tb3-pill">● ' + (m ? 'em montagem' : 'registrada') + '</span><span class="tb3-dica">' + (m ? 'salva ' + dh(x.atualizado_em) + (pn(x.atualizado_por) ? ' · ' + esc(pn(x.atualizado_por)) : '') : 'registrada ' + dh(x.registrada_em) + (pn(x.registrada_por) ? ' · ' + esc(pn(x.registrada_por)) : '')) + '</span></div>' +
+            '<div class="tb3-st"><span class="tb3-pill">● ' + (m ? 'em montagem' : 'registrada') + '</span><span class="tb3-dica">' + (m ? (x.reaberta_em && x.reaberta_em >= (x.registrada_em || '') ? 'reaberta ' + dh(x.reaberta_em) + (pn(x.reaberta_por) ? ' · ' + esc(pn(x.reaberta_por)) : '') + ' · ' : '') + 'salva ' + dh(x.atualizado_em) + (pn(x.atualizado_por) ? ' · ' + esc(pn(x.atualizado_por)) : '') : 'registrada ' + dh(x.registrada_em) + (pn(x.registrada_por) ? ' · ' + esc(pn(x.registrada_por)) : '')) + '</span></div>' +
             (ids.length ? '<div class="lp-nums">' + mostra.map(function (id) { return '<span>' + esc(numTb(tbPorId(id))) + '</span>'; }).join('') + (ids.length > 12 ? '<span>+' + (ids.length - 12) + '</span>' : '') + '</div>' : '<div class="e3-av al">Nenhum tablet ainda.</div>') +
             '<div class="tb3-cor"><ul>' + li4('quem', 'RESPONSÁVEIS', esc((x.responsaveis || []).map(function (r) { return curto(r.nome); }).join(' · ') || '—')) + li4('ap', 'VEÍCULO', esc(x.veiculo ? (String(x.veiculo.descricao || '').split('/')[1] || x.veiculo.descricao || '').trim() + (x.veiculo.placa ? ' · ' + x.veiculo.placa : '') : 'Sem veículo')) + '</ul></div>' +
             '<div class="tb-ft tb3-ft">' + (m ? '<button type="button" class="e3-rej" data-lpa="' + x.id + '">Apagar</button><button type="button" data-lpe="' + x.id + '">Continuar</button><button type="button" data-lpp="' + x.id + '">Baixar PDF</button><button type="button" class="e3-lib" data-lpr="' + x.id + '">Registrar</button>'
-              : '<button type="button" data-lpe="' + x.id + '">Ver</button><button type="button" data-lpp="' + x.id + '">Baixar PDF</button><button type="button" data-lpd="' + x.id + '">Duplicar</button>') + '</div></article>';
-        }).join('') + '</div>' : '<p class="dica">' + (ls.length ? 'Nada neste filtro.' : 'Nenhuma lista ainda. Toque em "Nova lista".') + '</p>');
+              : '<button type="button" data-lpe="' + x.id + '">Ver</button><button type="button" data-lpp="' + x.id + '">Baixar PDF</button><button type="button" data-lpd="' + x.id + '">Duplicar</button><button type="button" data-lpo="' + x.id + '">Reabrir</button>') + '</div></article>';
+        }).join('') + '</div>' : '<p class="dica vz">' + (ls.length ? 'Nada neste filtro.' : 'Nenhuma lista ainda. Toque em "Nova lista".') + '</p>');
       function achar(id) { return ls.filter(function (x) { return x.id === id; })[0]; }
       b.querySelector('#lp-nova').addEventListener('click', function () { listaPortaria(null); });
       b.querySelectorAll('[data-pf]').forEach(function (x) { x.addEventListener('click', function () { filtroPort = x.getAttribute('data-pf'); listasPortaria(); }); });
@@ -697,12 +697,17 @@
         if (!(await ui.confirmar('Apagar a lista de ' + (l.empresa || 'sem empresa') + '?', 'A lista em montagem será apagada. Os tablets não mudam em nada.', 'Apagar', 'Cancelar'))) return;
         try { var r = await sb.from('tablet_listas_portaria').delete().eq('id', l.id); if (r.error) throw r.error; ui.toast('Lista apagada.', 'ok'); listasPortaria(); } catch (e) { erro(e); }
       }); });
+      b.querySelectorAll('[data-lpo]').forEach(function (x) { x.addEventListener('click', async function () {
+        var l = achar(x.getAttribute('data-lpo'));
+        if (!(await ui.confirmar('Reabrir a lista de ' + (l.empresa || 'sem empresa') + '?', 'Ela volta para "em montagem" e pode ser alterada. Fica anotado quem reabriu e quando. Depois, registre de novo.', 'Reabrir', 'Cancelar'))) return;
+        try { var r = await sb.rpc('tablet_lista_reabrir', { p_id: l.id }); if (r.error) throw r.error; ui.toast('Lista reaberta.', 'ok'); await listasPortaria(); listaPortaria(Object.assign({}, l, { situacao: 'montagem' })); } catch (e) { erro(e); }
+      }); });
       b.querySelectorAll('[data-lpr]').forEach(function (x) { x.addEventListener('click', function () { registrarPortaria(achar(x.getAttribute('data-lpr'))); }); });
     }
     async function registrarPortaria(l) {
       if (!l.empresa) { ui.toast('Abra a lista e digite a empresa antes de registrar.', 'erro'); return false; }
       if (!(l.tablets || []).length) { ui.toast('A lista não tem tablets.', 'erro'); return false; }
-      if (!(await ui.confirmar('Registrar a lista de ' + l.empresa + '?', 'Ela fica guardada como registro de quais tablets foram e quem levou, e não pode mais ser alterada.', 'Registrar', 'Cancelar'))) return false;
+      if (!(await ui.confirmar('Registrar a lista de ' + l.empresa + '?', 'Ela fica guardada como registro de quais tablets foram e quem levou. Se precisar mudar depois, use "Reabrir".', 'Registrar', 'Cancelar'))) return false;
       try { var r = await sb.from('tablet_listas_portaria').update({ situacao: 'registrada', registrada_em: new Date().toISOString(), registrada_por: (await sb.auth.getUser()).data.user.id }).eq('id', l.id); if (r.error) throw r.error; ui.toast('Lista registrada.', 'ok'); listasPortaria(); return true; } catch (e) { erro(e); return false; }
     }
     async function listaPortaria(reg) {
@@ -720,19 +725,25 @@
       }
       var tb = tbPorId, num = numTb;
       var j = ui.janela({ titulo: so ? 'Lista registrada' : (idL ? 'Continuar lista para portaria' : 'Nova lista para portaria'), largura: 760, confirmarDescarte: false, corpo:
-        (so ? '<div class="e3-av ok" style="margin:0 0 10px">Lista registrada em ' + dh(reg.registrada_em) + '. Ela não pode mais ser alterada; use "Duplicar" para uma visita nova.</div>' : '<p class="dica" style="margin:0 0 10px">Leia o QR da <b>etiqueta</b> de cada tablet (o mesmo de ligar). A lista se salva sozinha: pode fechar e continuar depois.</p>') +
-        '<label class="campo"><span>Empresa <span class="obrig">*</span></span><input class="entrada" id="lp-emp" maxlength="120"' + (so ? ' disabled' : '') + '></label>' +
-        '<div class="lp-g"><div><div class="lp-t">Responsáveis' + (so ? '' : ' <button type="button" class="lp-ed" data-ed="r">Editar</button>') + '</div><div id="lp-r"></div></div>' +
-        '<div><div class="lp-t">Veículo' + (so ? '' : ' <button type="button" class="lp-ed" data-ed="v">Editar</button>') + '</div><div id="lp-v"></div></div></div>' +
-        '<div class="lp-t" style="margin-top:14px">Tablets <span id="lp-n" class="pill">0</span><span id="lp-salvo" class="lp-salvo"></span></div>' +
-        (so ? '' : '<div class="lp-acoes"><button type="button" class="btn btn-pri" id="lp-ler">' + ui.icone('camera', 17) + 'Ler etiquetas</button><select class="entrada" id="lp-mao"></select></div>' +
+        (so ? '<div class="e3-av ok" style="margin:0 0 10px">Lista registrada em ' + dh(reg.registrada_em) + '. Para alterar, use "Reabrir" no card; para uma visita nova, "Duplicar".</div>' : '<p class="dica" style="margin:0 0 10px">Leia o QR da <b>etiqueta</b> de cada tablet (o mesmo de ligar). A lista se salva sozinha: pode fechar e continuar depois.</p>') +
+        '<div class="lp-t">Empresa <span class="obrig">*</span></div><input class="entrada lp-emp" id="lp-emp" maxlength="120" placeholder="Nome da empresa que vai receber os tablets"' + (so ? ' disabled' : '') + '>' +
+        '<div class="lp-g"><div><div class="lp-t">Responsáveis' + (so ? '' : ' <button type="button" class="lp-ed" data-ed="r">✎ Editar</button>') + '</div><div id="lp-r"></div></div>' +
+        '<div><div class="lp-t">Veículo' + (so ? '' : ' <button type="button" class="lp-ed" data-ed="v">✎ Editar</button>') + '</div><div id="lp-v"></div></div></div>' +
+        '<div class="lp-tbs"><div class="lp-t">Tablets da lista</div>' +
+        (so ? '' : '<div class="lp-acoes"><button type="button" class="lp-scan" id="lp-ler"><span class="ic">📷</span><span><b>Ler etiquetas</b><small>Aponte a câmera para a etiqueta de cada tablet. Um atrás do outro.</small></span></button><select class="lp-mao" id="lp-mao"></select></div>' +
         '<div id="lp-cam" hidden><video id="lp-video" playsinline muted></video><canvas id="lp-cv" hidden></canvas><div id="lp-msg" class="lp-msg">Aponte para a etiqueta do tablet.</div><button type="button" class="btn" id="lp-parar">Concluir leitura</button></div>') +
-        '<div id="lp-sel" class="lp-sel"></div>',
+        '<div id="lp-sel" class="lp-sel"></div></div>',
         botoes: so ? [{ texto: 'Fechar', acao: 'fechar' }, { texto: 'Baixar PDF', principal: true, aoClicar: function () { pdfPortaria(dados()); return false; } }]
           : [{ texto: 'Fechar', acao: 'fechar' }, { texto: 'Registrar', aoClicar: async function () { await salvarJa(); if (!idL) { ui.toast('Inclua pelo menos um tablet.', 'erro'); return false; } return await registrarPortaria(Object.assign({ id: idL }, linha())); } },
              { texto: 'Baixar PDF', principal: true, aoClicar: async function () { var d = dados(); if (!d.empresa) { ui.toast('Digite a empresa.', 'erro'); el.querySelector('#lp-emp').focus(); return false; } if (!d.tablets.length) { ui.toast('Inclua pelo menos um tablet.', 'erro'); return false; } await salvarJa(); pdfPortaria(d); return false; } }],
         aoFechar: function () { parar(); if (!so && pend) salvarJa(); listasPortaria(); } });
       var el = j.elemento;
+      // cabeçalho no padrão das etiquetas, com o selo que conta os tablets
+      el.querySelector('.janela').classList.add('lp-jan');
+      el.querySelector('.janela-cab h2').innerHTML = '<img src="assets/img/gol_dark.png" alt=""><span><small>' + (so ? 'LISTA REGISTRADA' : idL ? 'CONTINUAR LISTA PARA PORTARIA' : 'NOVA LISTA PARA PORTARIA') + '</small>Relação de equipamentos</span>';
+      el.querySelector('.janela-x').insertAdjacentHTML('beforebegin', '<span class="lp-selo"><small>TABLETS</small><i id="lp-n">0</i></span>');
+      el.querySelector('.janela-pe').insertAdjacentHTML('afterbegin', '<span id="lp-salvo" class="lp-salvo"></span>');
+      [].forEach.call(el.querySelectorAll('.janela-pe .btn'), function (b) { if (b.textContent === 'Registrar') b.classList.add('lp-reg'); });
       el.querySelector('#lp-emp').value = (reg && reg.empresa) || '';
       function dados() { return { empresa: el.querySelector('#lp-emp').value.trim(), resp: cad.responsaveis.filter(function (r, i) { return selR[i]; }).map(function (r) { return { nome: r.nome, rg: r.rg }; }), vei: selV == null ? null : { descricao: cad.veiculos[selV].descricao, placa: cad.veiculos[selV].placa }, tablets: sel.slice() }; }
       function linha() { var d = dados(); return { empresa: d.empresa, responsaveis: d.resp, veiculo: d.vei, tablets: d.tablets }; }
@@ -752,21 +763,21 @@
         salvando = false;
       }
       function pintarR() {
-        el.querySelector('#lp-r').innerHTML = cad.responsaveis.length ? cad.responsaveis.map(function (r, i) { return '<label class="lp-op"><input type="checkbox" data-r="' + i + '"' + (selR[i] ? ' checked' : '') + (so ? ' disabled' : '') + '><span><b>' + esc(r.nome) + '</b><small>RG ' + esc(r.rg || '—') + '</small></span></label>'; }).join('') : '<p class="dica">Nenhum responsável cadastrado.</p>';
+        el.querySelector('#lp-r').innerHTML = cad.responsaveis.length ? cad.responsaveis.map(function (r, i) { return '<label class="lp-op"><input type="checkbox" data-r="' + i + '"' + (selR[i] ? ' checked' : '') + (so ? ' disabled' : '') + '><span><b>' + esc(r.nome) + '</b><small>RG ' + esc(r.rg || '—') + '</small></span></label>'; }).join('') : '<p class="dica vz">Nenhum responsável cadastrado.</p>';
         el.querySelectorAll('[data-r]').forEach(function (c) { c.addEventListener('change', function () { selR[c.getAttribute('data-r')] = c.checked; agendar(); }); });
       }
       function pintarV() {
         el.querySelector('#lp-v').innerHTML = cad.veiculos.map(function (v, i) { return '<label class="lp-op"><input type="radio" name="lp-vv" data-v="' + i + '"' + (selV === i ? ' checked' : '') + (so ? ' disabled' : '') + '><span><b>' + esc(v.descricao) + '</b><small>Placa ' + esc(v.placa || '—') + '</small></span></label>'; }).join('') +
-          '<label class="lp-op"><input type="radio" name="lp-vv" data-v="-1"' + (selV == null ? ' checked' : '') + (so ? ' disabled' : '') + '><span><b>Sem veículo</b></span></label>';
+          '<label class="lp-op"><input type="radio" name="lp-vv" data-v="-1"' + (selV == null ? ' checked' : '') + (so ? ' disabled' : '') + '><span><b>Sem veículo</b><small>Os responsáveis vão por conta própria</small></span></label>';
         el.querySelectorAll('[data-v]').forEach(function (c) { c.addEventListener('change', function () { var k = +c.getAttribute('data-v'); selV = k < 0 ? null : k; agendar(); }); });
       }
       function pintarSel() {
         el.querySelector('#lp-n').textContent = sel.length;
-        el.querySelector('#lp-sel').innerHTML = sel.length ? sel.map(function (id) { var t = tb(id); return '<span class="lp-chip"><b>TABLET ' + esc(num(t)) + '</b> ' + esc(((t && t.modelo) || '').replace(/^Samsung\s*/i, '')) + (so ? '' : '<button type="button" data-tira="' + id + '" aria-label="Tirar">×</button>') + '</span>'; }).join('') : '<p class="dica" style="margin:4px 0 0">Nenhum tablet na lista ainda.</p>';
+        el.querySelector('#lp-sel').innerHTML = sel.length ? sel.map(function (id) { var t = tb(id); return '<span class="lp-mini" title="' + esc(((t && t.modelo) || '').replace(/^Samsung\s*/i, '')) + '"><small>TABLET</small><i>' + esc(num(t)) + '</i>' + (so ? '' : '<button type="button" data-tira="' + id + '" aria-label="Tirar o TABLET ' + esc(num(t)) + '">×</button>') + '</span>'; }).join('') : '<p class="dica vz" style="margin:4px 0 0">Nenhum tablet na lista ainda.</p>';
         el.querySelectorAll('[data-tira]').forEach(function (b) { b.addEventListener('click', function () { sel = sel.filter(function (x) { return x !== b.getAttribute('data-tira'); }); pintarSel(); agendar(); }); });
         var mao = el.querySelector('#lp-mao'); if (!mao) return;
         var fora = lista.filter(function (t) { return sel.indexOf(t.id) < 0; }).sort(function (a, b) { return num(a).localeCompare(num(b), 'pt', { numeric: true }); });
-        mao.innerHTML = '<option value="">+ Incluir à mão…</option>' + fora.map(function (t) { return '<option value="' + t.id + '">TABLET ' + esc(num(t)) + ' · ' + esc((t.modelo || '').replace(/^Samsung\s*/i, '')) + '</option>'; }).join('');
+        mao.innerHTML = '<option value="">+ Incluir à mão</option>' + fora.map(function (t) { return '<option value="' + t.id + '">TABLET ' + esc(num(t)) + ' · ' + esc((t.modelo || '').replace(/^Samsung\s*/i, '')) + '</option>'; }).join('');
       }
       function incluir(id) { var t = tb(id); if (!t) return 'nao'; if (sel.indexOf(id) >= 0) return 'ja'; sel.push(id); sel = ordTb(sel); pintarSel(); agendar(); return 'ok'; }
       pintarR(); pintarV(); pintarSel();
@@ -831,30 +842,35 @@
         function cab() { img(im[0], M, 12, 11); img(im[1], W - M, 10.5, 14, true); doc.setDrawColor('#ee7330'); doc.setLineWidth(0.9); doc.line(M, 27, W - M, 27); }
         var COLS = [[M, 7, '#'], [M + 7, 25, 'TABLET'], [M + 32, 44, 'MODELO (SAMSUNG)'], [M + 76, 38, 'IMEI / Nº DE SÉRIE'], [M + 114, W - 2 * M - 114, 'CONTA (E-MAIL)']];
         function cabTab() { doc.setFillColor('#2d2626'); doc.rect(M, y, W - 2 * M, 8, 'F'); doc.setFont('P', 'bold'); doc.setFontSize(7); doc.setTextColor('#ffffff'); COLS.forEach(function (c) { doc.text(c[2], c[0] + 2, y + 5.2); }); y += 8; }
-        cab(); y = 37;
+        // tudo numa folha A4: o quadro fica em duas colunas e as linhas da tabela se ajustam à quantidade de tablets
+        cab(); y = 36;
         doc.setFont('P', 'bold'); doc.setFontSize(15); doc.setTextColor('#231f1f'); doc.text('Relação de equipamentos', M, y);
-        doc.setFont('P', 'normal'); doc.setFontSize(9); doc.setTextColor('#6a605c'); doc.text('Projeto Gol Jovens Talentos · tablets usados na aplicação dos testes', M, y + 5.5);
-        y += 11;
-        var hBox = 14 + (resp.length ? 6 + resp.length * 5 : 0) + (vei ? 11 : 0), y0 = y;
-        doc.setDrawColor('#e3dcd8'); doc.setLineWidth(0.3); doc.roundedRect(M, y, W - 2 * M, hBox, 2.5, 2.5, 'S'); y += 5.5;
-        function rot(t) { doc.setFont('P', 'bold'); doc.setFontSize(6.5); doc.setTextColor('#8a7f7a'); doc.text(t, M + 5, y); y += 4.5; }
-        function par(a, b) { doc.setFont('P', 'bold'); doc.setFontSize(10); doc.setTextColor('#231f1f'); doc.text(a, M + 5, y); if (b) { var w = doc.getTextWidth(a); doc.setFont('P', 'normal'); doc.setFontSize(9); doc.setTextColor('#4a413d'); doc.text(' – ' + b, M + 5 + w, y); } y += 5; }
-        rot('EMPRESA'); par(emp);
-        if (resp.length) { y += 1.5; rot('RESPONSÁVEIS PELOS EQUIPAMENTOS'); resp.forEach(function (r) { par(r.nome, r.rg ? 'RG ' + r.rg : ''); }); }
-        if (vei) { y += 1.5; rot('VEÍCULO'); par(vei.descricao, vei.placa ? 'Placa ' + vei.placa : ''); }
-        y = y0 + hBox + 5; cabTab();
+        doc.setFont('P', 'normal'); doc.setFontSize(9); doc.setTextColor('#6a605c'); doc.text('Projeto Gol Jovens Talentos · tablets usados na aplicação dos testes', M, y + 5);
+        doc.setFont('P', 'bold'); doc.setFontSize(12); doc.setTextColor('#e0631f'); doc.text('Total: ' + sel.length + ' tablet' + (sel.length > 1 ? 's' : ''), W - M, y, { align: 'right' });
+        y += 9;
+        var linhasR = Math.max(1, resp.length), hBox = 6 + 9.5 + 1.5 + 4.5 + linhasR * 4.6 + 3, y0 = y, X2 = M + 112;
+        doc.setDrawColor('#e3dcd8'); doc.setLineWidth(0.3); doc.roundedRect(M, y, W - 2 * M, hBox, 2.5, 2.5, 'S');
+        function rot(t, x, yy) { doc.setFont('P', 'bold'); doc.setFontSize(6.5); doc.setTextColor('#8a7f7a'); doc.text(t, x, yy); }
+        function par(a, b, x, yy) { doc.setFont('P', 'bold'); doc.setFontSize(9.5); doc.setTextColor('#231f1f'); doc.text(a, x, yy); if (b) { var w = doc.getTextWidth(a); doc.setFont('P', 'normal'); doc.setFontSize(8.5); doc.setTextColor('#4a413d'); doc.text(' – ' + b, x + w, yy); } }
+        var ya = y + 5.5; rot('EMPRESA', M + 5, ya); par(emp, '', M + 5, ya + 4.6);
+        var yb = ya + 11; rot('RESPONSÁVEIS PELOS EQUIPAMENTOS', M + 5, yb); if (resp.length) resp.forEach(function (r, k) { par(r.nome, r.rg ? 'RG ' + r.rg : '', M + 5, yb + 4.6 + k * 4.6); }); else par('—', '', M + 5, yb + 4.6);
+        rot('VEÍCULO', X2, yb); if (vei) { par(vei.descricao, '', X2, yb + 4.6); if (vei.placa) { doc.setFont('P', 'normal'); doc.setFontSize(8.5); doc.setTextColor('#4a413d'); doc.text('Placa ' + vei.placa, X2, yb + 9.2); } } else par('Sem veículo', '', X2, yb + 4.6);
+        y = y0 + hBox + 4;
+        var fimTab = 276, hCab = 7, n = sel.length, rh = Math.max(4.1, Math.min(8.5, (fimTab - y - hCab) / n)), fs = rh >= 7 ? 8.5 : rh >= 5.5 ? 7.5 : 6.6;
+        doc.setFillColor('#2d2626'); doc.rect(M, y, W - 2 * M, hCab, 'F'); doc.setFont('P', 'bold'); doc.setFontSize(6.8); doc.setTextColor('#ffffff');
+        COLS.forEach(function (c) { doc.text(c[2], c[0] + 2, y + 4.6); });
+        y += hCab;
         sel.forEach(function (id, i) {
-          if (y > 268) { rod(); doc.addPage(); cab(); y = 34; cabTab(); }
-          var t = tb(id) || { nome: '?' }; if (i % 2) { doc.setFillColor('#faf7f5'); doc.rect(M, y, W - 2 * M, 8.5, 'F'); }
-          doc.setDrawColor('#ece6e2'); doc.setLineWidth(0.2); doc.line(M, y + 8.5, W - M, y + 8.5);
-          var yy = y + 5.5; doc.setFont('P', 'normal'); doc.setFontSize(8.5); doc.setTextColor('#231f1f'); doc.text(String(i + 1), COLS[0][0] + 2, yy);
+          if (y + rh > fimTab + 0.5) { rod(); doc.addPage(); cab(); y = 34; }   // só acontece com muitos tablets (mais de ~45)
+          var t = tb(id) || { nome: '?' }; if (i % 2) { doc.setFillColor('#faf7f5'); doc.rect(M, y, W - 2 * M, rh, 'F'); }
+          doc.setDrawColor('#ece6e2'); doc.setLineWidth(0.15); doc.line(M, y + rh, W - M, y + rh);
+          var yy = y + rh / 2 + fs * 0.12; doc.setFont('P', 'normal'); doc.setFontSize(fs); doc.setTextColor('#231f1f'); doc.text(String(i + 1), COLS[0][0] + 2, yy);
           doc.setFont('P', 'bold'); doc.setTextColor('#e0631f'); doc.text('TABLET ' + num(t), COLS[1][0] + 2, yy);
           doc.setFont('P', 'normal'); doc.setTextColor('#231f1f'); doc.text(doc.splitTextToSize((t.modelo || '—').replace(/^Samsung\s*/i, ''), COLS[2][1] - 3)[0], COLS[2][0] + 2, yy);
-          doc.setFontSize(8); doc.text(t.imei ? 'IMEI ' + t.imei : (t.numero_serie ? 'Série ' + t.numero_serie : '—'), COLS[3][0] + 2, yy);
-          doc.setFontSize(7.5); doc.setTextColor('#4a413d'); doc.text(t.email_conta || '—', COLS[4][0] + 2, yy);
-          y += 8.5;
+          doc.setFontSize(fs - 0.4); doc.text(t.imei ? 'IMEI ' + t.imei : (t.numero_serie ? 'Série ' + t.numero_serie : '—'), COLS[3][0] + 2, yy);
+          doc.setFontSize(fs - 0.9); doc.setTextColor('#4a413d'); doc.text(t.email_conta || '—', COLS[4][0] + 2, yy);
+          y += rh;
         });
-        y += 6; doc.setFont('P', 'bold'); doc.setFontSize(9.5); doc.setTextColor('#231f1f'); doc.text('Total: ' + sel.length + ' tablet' + (sel.length > 1 ? 's' : ''), M, y);
         rod();
         P.baixar(doc.output('blob'), P.nomeArquivo(['Relacao de equipamentos', emp], 'pdf'));
         ui.toast('PDF baixado.', 'ok');
@@ -875,7 +891,7 @@
       var b = area.querySelector('#tb-fotos'), fs = [];
       try { fs = await q(sb.from('tablet_fotos').select('id,participacao_id,tablet_id,tirada_por,imagem,tirada_em').eq('situacao', 'pendente').order('tirada_em')); } catch (e) { b.innerHTML = '<h2>Fotos para aprovar</h2><p class="dica">Falta rodar o SQL da Q4 (fase6_25).</p>'; return; }
       contaAba('fotos', fs.length || null);
-      if (!fs.length) { b.innerHTML = '<h2>Fotos para aprovar</h2><p class="dica">Nenhuma foto esperando. As fotos tiradas no tablet (com o PIN de um avaliador) aparecem aqui antes de entrar no cadastro.</p>'; return; }
+      if (!fs.length) { b.innerHTML = '<h2>Fotos para aprovar</h2><p class="dica vz">Nenhuma foto esperando. As fotos tiradas no tablet (com o PIN de um avaliador) aparecem aqui antes de entrar no cadastro.</p>'; return; }
       var parts = [], pes = [];
       try { parts = await q(sb.from('participacoes').select('id,jovem_id,jovens(nome)').in('id', fs.map(function (f) { return f.participacao_id; }))); } catch (e) {}
       try { pes = await window.CF.dados.pessoas.listar(); } catch (e) {}
@@ -912,7 +928,7 @@
         '<div class="pt-filtros">' + CAT.map(function (c) { var n = c[0] === 'todos' ? hs.length : hs.filter(function (h) { return catDe(h) === c[0]; }).length; return n || c[0] === 'todos' ? '<button type="button" class="pt-chip' + (catHist === c[0] ? ' on' : '') + '" data-hc="' + c[0] + '">' + c[1] + ' <span class="pt-n">' + n + '</span></button>' : ''; }).join('') + '</div>' +
         (vis.length ? '<div class="e3-hl">' + vis.map(function (h) { var n = h.tablet_id ? nTb(h.tablet_id) : '';
           return '<div class="e3-hr" style="--c:' + CORH[catDe(h)] + '">' + (n ? '<span class="e3-ms"><small>TABLET</small><i>' + esc(n) + '</i></span>' : '<span class="e3-ms sis"><small>GERAL</small><i>app</i></span>') +
-            '<div class="e3-ha"><b>' + esc(h.acao) + '</b>' + (h.detalhe ? '<small>' + esc(h.detalhe) + '</small>' : '') + '</div><div class="e3-hq">' + esc(pn(h.por)) + '</div><div class="e3-hw">' + dh(h.em) + '</div></div>'; }).join('') + '</div>' : '<p class="dica">Nada registrado neste filtro.</p>');
+            '<div class="e3-ha"><b>' + esc(h.acao) + '</b>' + (h.detalhe ? '<small>' + esc(h.detalhe) + '</small>' : '') + '</div><div class="e3-hq">' + esc(pn(h.por)) + '</div><div class="e3-hw">' + dh(h.em) + '</div></div>'; }).join('') + '</div>' : '<p class="dica vz">Nada registrado neste filtro.</p>');
       var vt = b.querySelector('#tb-hist-todos'); if (vt) vt.addEventListener('click', function () { filtroHist = null; historico(); });
       b.querySelectorAll('[data-hc]').forEach(function (x) { x.addEventListener('click', function () { catHist = x.getAttribute('data-hc'); historico(); }); });
     }
@@ -926,8 +942,8 @@
       var box = area.querySelector('#tb-res'), rs = [];
       try {
         rs = await q(sb.from('tablet_resultados').select('id,participacao_id,teste_id,tablet_id,pontos,total,nota,inicio,fim,tempo_seg,por_tempo,situacao,motivo,recebido_em,respostas,versao,saidas,inicio_srv,refazer_motivo,decisao_motivo,decidido_em').order('recebido_em', { ascending: false }).limit(200));
-      } catch (e) { box.innerHTML = '<h2>Resultados recebidos dos tablets</h2><p class="dica">Ainda não há resultados (ou falta rodar o SQL da T2).</p>'; return; }
-      if (!rs.length) { box.innerHTML = '<h2>Resultados recebidos dos tablets</h2><p class="dica">Nenhum resultado recebido ainda. Eles aparecem aqui assim que os tablets enviam.</p>'; return; }
+      } catch (e) { box.innerHTML = '<h2>Resultados recebidos dos tablets</h2><p class="dica vz">Ainda não há resultados (ou falta rodar o SQL da T2).</p>'; return; }
+      if (!rs.length) { box.innerHTML = '<h2>Resultados recebidos dos tablets</h2><p class="dica vz">Nenhum resultado recebido ainda. Eles aparecem aqui assim que os tablets enviam.</p>'; return; }
       var pids = rs.map(function (r) { return r.participacao_id; }).filter(Boolean), tids = rs.map(function (r) { return r.teste_id; }).filter(Boolean);
       var parts = [], tests = [], tvs = [];
       try { parts = await q(sb.from('participacoes').select('id,codigo,jovem_id,jovens(nome)').in('id', pids)); } catch (e) {}
@@ -952,12 +968,12 @@
             g.map(function (r) { return '<label class="tb-op"><input type="radio" name="op-' + k + '" value="' + r.id + '"><span><b>' + esc(tbn(r.tablet_id)) + '</b><br>começou ' + hm(r.inicio_srv || r.inicio) + (r.inicio_srv ? '' : ' <small>(relógio sem acerto)</small>') + ' · terminou ' + hm(r.fim) + '<br>' + (r.pontos == null ? '—' : r.pontos + ' de ' + r.total + ' pontos') + ' · nota ' + (r.nota == null ? '—' : r.nota) + '</span></label>'; }).join('') +
             '<label class="tb-op"><input type="radio" name="op-' + k + '" value="anular"><span><b>Anular os dois</b><br>o teste fica com a nota mínima</span></label></div>' +
             '<label class="campo e3-mot"><span>Motivo da decisão <span class="obrig">*</span></span><input class="entrada" data-mot maxlength="300"></label><div class="tb-ft tb3-ft"><button type="button" class="e3-lib" data-decidir="' + k + '">Confirmar decisão</button></div></article>';
-        }).join('') + '</div>' : '<p class="dica">Nenhum conflito. 🎉</p>');
+        }).join('') + '</div>' : '<p class="dica vz">Nenhum conflito. 🎉</p>');
       } else if (sub === 'ref') {
         box.innerHTML = '<h2>Resultados recebidos dos tablets</h2>' + subNav + (refs.length ? '<div class="tb-gr2">' +
           refs.map(function (r) { var c = COR[r.situacao] || '#8a8486'; return '<article class="tb-c3" style="--c:' + c + '">' + cab3('REFEITO', esc(tn(r.teste_id)), selo3(nTb(r.tablet_id))) +
             '<div class="tb3-st"><span class="tb3-pill">● ' + (NOME[r.situacao] || r.situacao) + '</span><span class="tb3-dica">' + dh(r.fim) + '</span></div>' +
-            '<div class="tb3-cor"><ul>' + li4('quem', 'JOVEM', esc(nm(r))) + li4('txt', 'JUSTIFICATIVA', esc(r.refazer_motivo || r.motivo || '—')) + '</ul></div></article>'; }).join('') + '</div>' : '<p class="dica">Nenhum teste refeito.</p>');
+            '<div class="tb3-cor"><ul>' + li4('quem', 'JOVEM', esc(nm(r))) + li4('txt', 'JUSTIFICATIVA', esc(r.refazer_motivo || r.motivo || '—')) + '</ul></div></article>'; }).join('') + '</div>' : '<p class="dica vz">Nenhum teste refeito.</p>');
       }
       box.querySelectorAll('[data-sub]').forEach(function (b) { b.addEventListener('click', function () { box.setAttribute('data-sub', b.getAttribute('data-sub')); resultados(); }); });
       box.querySelectorAll('[data-decidir]').forEach(function (b) { b.addEventListener('click', async function () {
@@ -978,7 +994,7 @@
             (r.motivo ? '<div class="e3-av al">' + esc(r.motivo) + '</div>' : '') +
             '<div class="tb3-cor"><ul>' + li4('quem', 'JOVEM', esc(nm(r))) + li4('rel', 'TEMPO', tempo(r)) + '</ul></div>' +
             '<div class="tb-ft tb3-ft"><button type="button" data-vr="' + i + '">Ver respostas</button></div></article>';
-        }).join('') + '</div>' + (rs.length > lim ? '<div class="tt-add"><button type="button" class="btn" id="tb-res-todos">Mostrar todos (' + rs.length + ')</button></div>' : '') : '<p class="dica">Nenhum resultado fora dos conflitos.</p>');
+        }).join('') + '</div>' + (rs.length > lim ? '<div class="tt-add"><button type="button" class="btn" id="tb-res-todos">Mostrar todos (' + rs.length + ')</button></div>' : '') : '<p class="dica vz">Nenhum resultado fora dos conflitos.</p>');
       var bt = box.querySelector('#tb-res-todos'); if (bt) bt.addEventListener('click', function () { box.setAttribute('data-todos', '1'); resultados(); });
       box.querySelectorAll('[data-vr]').forEach(function (b) { b.addEventListener('click', function () {
         var r = rs[+b.getAttribute('data-vr')], v = tvs.filter(function (x) { return x.teste_id === r.teste_id && x.versao === r.versao; })[0], est = (v && v.estrutura) || { partes: [] }, M = window.CF.testesMotor;
@@ -1057,7 +1073,7 @@
         return '<button type="button" class="tb-k" data-kf="' + k[0] + '" style="--c:' + k[2] + '"><b>' + cont[k[0]] + '</b><span>' + k[1] + '</span></button>'; }).join('') +
         '';
       kp.querySelectorAll('[data-kf]').forEach(function (b) { b.addEventListener('click', function () { filtroTb = b.getAttribute('data-kf'); try { localStorage.setItem('cf_tb_filtro', filtroTb); } catch (e) {} irAba('lista'); desenhar(); }); });
-      if (!lista.length) { box.innerHTML = '<section class="card bloco"><p class="dica">Nenhum tablet cadastrado ainda. Use "Ler QR do tablet" (o tablet mostra o QR ao abrir o app) ou "Cadastrar com código".</p></section>'; return; }
+      if (!lista.length) { box.innerHTML = '<section class="card bloco"><p class="dica vz">Nenhum tablet cadastrado ainda. Use "Ler QR do tablet" (o tablet mostra o QR ao abrir o app) ou "Cadastrar com código".</p></section>'; return; }
       var bus = ui.normalizar(buscaTb || '');
       var vis = lista.filter(function (x) { return (filtroTb === 'todos' || (filtroTb === 'app' ? appAntigo(x) : grupo(x) === filtroTb)) && (!bus || ui.normalizar([x.nome, x.etiqueta, x.imei, x.numero_serie, x.email_conta, x.modelo].join(' ')).indexOf(bus) >= 0); });
       var NF = [['todos', 'Todos'], ['prontos', 'Prontos'], ['aguardando', 'Aguardando ligar'], ['pendentes', 'Envio pendente'], ['desatualizados', 'Sem conexão'], ['app', 'App desatualizado'], ['desativados', 'Desativados']];
@@ -1078,7 +1094,7 @@
               (!x.imei && !x.numero_serie && !x.email_conta ? '<li class="tb3-vazio">IMEI, série e conta não informados · use Editar</li>' : '') + '</ul><span class="tb3-qr" title="QR da etiqueta: abre o app neste tablet">' + qrMini(x.id) + '</span></div>' +
             '<div class="tb-bl tb3-bl"><div class="tb-t"><small>ÚLTIMA CONEXÃO</small><b>' + (x.ultima_conexao ? quando(x.ultima_conexao) : '—') + '</b></div><div class="tb-t' + (velho ? ' tb-velho' : '') + '"><small>APP</small><b>' + (x.versao_app ? (velho ? '↑ v' : 'v') + esc(x.versao_app) + (velho ? ' · atualizar' : '') : '—') + '</b></div></div>' +
             '<div class="tb-ft tb3-ft"><button type="button" data-ed="' + x.id + '">Editar</button><button type="button" data-cod="' + x.id + '">' + (aguard ? 'Ligar com código' : 'Novo código') + '</button><button type="button" class="tb-mais" data-mais="' + x.id + '" aria-label="Mais opções de ' + esc(x.nome) + '">⋯</button></div></article>';
-        }).join('') + '</div>' : '<p class="dica">Nenhum tablet nesse filtro ou busca.</p>');
+        }).join('') + '</div>' : '<p class="dica vz">Nenhum tablet nesse filtro ou busca.</p>');
       box.querySelectorAll('[data-tbf]').forEach(function (b) { b.addEventListener('click', function () { filtroTb = b.getAttribute('data-tbf'); try { localStorage.setItem('cf_tb_filtro', filtroTb); } catch (e) {} desenhar(); }); });
       box.querySelectorAll('[data-cod]').forEach(function (b) { b.addEventListener('click', async function () { try { mostrarCodigo(await q(sb.rpc('tablet_novo_codigo', { p_tablet: b.getAttribute('data-cod') }))); carregar(); } catch (e) { erro(e); } }); });
       box.querySelectorAll('[data-ed]').forEach(function (b) { b.addEventListener('click', function () { form(lista.filter(function (y) { return y.id === b.getAttribute('data-ed'); })[0]); }); });
@@ -1099,26 +1115,50 @@
         try { await q(sb.rpc('tablet_ativar', { p_tablet: x.id, p_ativo: !x.ativo })); carregar(); } catch (e) { erro(e); }
       });
     }
-    function form(x) {
-      ui.janela({ titulo: x ? 'Editar tablet' : 'Cadastrar tablet', largura: 520,
-        corpo: '<label class="campo"><span>Nome *</span><input class="entrada" id="tb-n" value="' + esc(x ? x.nome : 'TABLET ' + String(lista.length + 1).padStart(2, '0')) + '"></label>' +
-          '<label class="campo"><span>Etiqueta</span><input class="entrada" id="tb-e" value="' + esc(x ? x.etiqueta || '' : String(lista.length + 1).padStart(2, '0')) + '"></label>' +
-          '<label class="campo"><span>Modelo (opcional)</span><input class="entrada" id="tb-m" value="' + esc(x ? x.modelo || '' : '') + '" placeholder="ex.: Samsung Tab A8"></label>' + camposId(x),
-        botoes: [{ texto: 'Cancelar', acao: 'fechar' }, { texto: x ? 'Salvar' : 'Cadastrar e gerar código', principal: true, aoClicar: async function (f) {
-          var n = f.querySelector('#tb-n').value, e = f.querySelector('#tb-e').value.replace(/[^0-9A-Za-z]/g, '').toUpperCase(), m = f.querySelector('#tb-m').value;
+    function form(x) {   // 4.31.16 · no padrão das etiquetas
+      function nEtq(t) { return String(t.etiqueta || String(t.nome || '').replace(/\D/g, '') || '').replace(/^0+(?=\d)/, ''); }
+      var usados = lista.filter(function (t) { return !x || t.id !== x.id; }).map(nEtq), prox = 1; while (usados.indexOf(String(prox)) >= 0) prox++;
+      var etq0 = x ? String(x.etiqueta || '') : String(prox).padStart(2, '0'), nome0 = x ? x.nome : 'TABLET ' + etq0, nomeMexido = !!x && x.nome !== 'TABLET ' + String(x.etiqueta || '');
+      function uniq(a) { return a.filter(function (v, k) { return v && a.indexOf(v) === k; }).sort(); }
+      var modelos = uniq(lista.map(function (t) { return t.modelo; })), emails = uniq(lista.map(function (t) { return t.email_conta; }));
+      var j = ui.janela({ titulo: x ? 'Editar tablet' : 'Cadastrar tablet', largura: 600,
+        corpo: '<div class="cad-row"><label class="campo"><span>Etiqueta *</span><input class="entrada cad-etq" id="tb-e" inputmode="numeric" maxlength="4" value="' + esc(etq0) + '"></label>' +
+          '<label class="campo"><span>Nome</span><input class="entrada" id="tb-n" value="' + esc(nome0) + '"><small class="cad-st" id="tb-st"></small></label></div>' +
+          '<label class="campo"><span>Modelo</span><input class="entrada" id="tb-m" list="tb-ml" value="' + esc(x ? x.modelo || '' : (modelos[modelos.length - 1] || '')) + '" placeholder="ex.: Samsung Galaxy Tab A9+ SM-X210"><datalist id="tb-ml">' + modelos.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist><small class="dica">Os modelos já cadastrados aparecem na lista. Também dá para digitar outro.</small></label>' + camposId(x, emails),
+        botoes: [{ texto: 'Cancelar', acao: 'fechar' }, { texto: x ? 'Salvar' : 'Cadastrar', principal: true, aoClicar: async function (f) {
+          var n = f.querySelector('#tb-n').value.trim(), e = f.querySelector('#tb-e').value.replace(/[^0-9A-Za-z]/g, '').toUpperCase(), m = f.querySelector('#tb-m').value.trim();
+          if (!e) { ui.toast('Digite o número da etiqueta.', 'erro'); return false; }
+          if (usados.indexOf(e.replace(/^0+(?=\d)/, '')) >= 0) { ui.toast('Já existe um tablet com a etiqueta ' + e + '.', 'erro'); return false; }
+          if (!n) n = 'TABLET ' + e;
           try {
             var d = lerId(f);
-            if (x) { await q(sb.rpc('tablet_salvar', { p_tablet: x.id, p_nome: n, p_etiqueta: e, p_modelo: m })); await q(sb.rpc('tablet_dados_salvar', { p_tablet: x.id, p_imei: d.imei, p_serie: d.serie, p_email: d.email })); }
-            else { var rc = await q(sb.rpc('tablet_cadastrar', { p_nome: n, p_etiqueta: e, p_modelo: m })); if (rc && rc.tablet && (d.imei || d.serie || d.email)) { try { await q(sb.rpc('tablet_dados_salvar', { p_tablet: rc.tablet, p_imei: d.imei, p_serie: d.serie, p_email: d.email })); } catch (e2) {} } mostrarCodigo(rc); }
+            if (x) { await q(sb.rpc('tablet_salvar', { p_tablet: x.id, p_nome: n, p_etiqueta: e, p_modelo: m })); await q(sb.rpc('tablet_dados_salvar', { p_tablet: x.id, p_imei: d.imei, p_serie: d.serie, p_email: d.email })); ui.toast('Tablet salvo.', 'ok'); }
+            else { var rc = await q(sb.rpc('tablet_cadastrar', { p_nome: n, p_etiqueta: e, p_modelo: m })); if (rc && rc.tablet && (d.imei || d.serie || d.email)) { try { await q(sb.rpc('tablet_dados_salvar', { p_tablet: rc.tablet, p_imei: d.imei, p_serie: d.serie, p_email: d.email })); } catch (e2) {} } ui.toast(n + ' cadastrado. Para ligar, leia a etiqueta no tablet.', 'ok'); }
             carregar(); return true;
           } catch (er) { erro(er); return false; }
         } }] });
+      var el = j.elemento, ie = el.querySelector('#tb-e'), inn = el.querySelector('#tb-n');
+      el.querySelector('.janela').classList.add('lp-jan');
+      el.querySelector('.janela-cab h2').innerHTML = '<img src="assets/img/gol_dark.png" alt=""><span><small>' + (x ? 'EDITAR TABLET' : 'CADASTRAR TABLET') + '</small>' + (x ? esc(x.nome) : 'Novo tablet') + '</span>';
+      el.querySelector('.janela-x').insertAdjacentHTML('beforebegin', '<span class="lp-selo"><small>TABLET</small><i id="tb-selo"></i></span>');
+      el.querySelector('.janela-pe').insertAdjacentHTML('afterbegin', '<span class="lp-salvo" style="color:var(--texto-3);font-weight:600">' + (x ? '' : 'Depois, é só ler a etiqueta no tablet para ligar.') + '</span>');
+      function atual() {
+        var e = ie.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase(), k = e.replace(/^0+(?=\d)/, '');
+        el.querySelector('#tb-selo').textContent = e || '··';
+        if (!nomeMexido) inn.value = e ? 'TABLET ' + e : '';
+        var st = el.querySelector('#tb-st');
+        if (!e) { st.className = 'cad-st'; st.textContent = 'O próximo número livre é o ' + String(prox).padStart(2, '0') + '.'; }
+        else if (usados.indexOf(k) >= 0) { st.className = 'cad-st al'; st.textContent = '⚠ Já existe um tablet com a etiqueta ' + e + '.'; }
+        else { st.className = 'cad-st ok'; st.textContent = '✓ Número livre' + (x ? '' : ' · o próximo livre é o ' + String(prox).padStart(2, '0')); }
+      }
+      ie.addEventListener('input', atual); inn.addEventListener('input', function () { nomeMexido = true; });
+      atual();
     }
-    function camposId(x) {
-      return '<fieldset class="tb-fs"><legend>Identificação do aparelho (opcional)</legend><p class="dica" style="margin:0 0 6px">No tablet: Configurações › Sobre o tablet (IMEI e nº de série). O e-mail é a conta Google/Apple em que o aparelho está logado.</p>' +
-        '<label class="campo"><span>IMEI</span><input class="entrada" id="tb-imei" inputmode="numeric" value="' + esc(x ? x.imei || '' : '') + '" placeholder="15 números"></label>' +
-        '<label class="campo"><span>Nº de série</span><input class="entrada" id="tb-serie" value="' + esc(x ? x.numero_serie || '' : '') + '" style="text-transform:uppercase"></label>' +
-        '<label class="campo"><span>E-mail da conta do aparelho</span><input class="entrada" id="tb-email" type="email" value="' + esc(x ? x.email_conta || '' : '') + '" placeholder="ex.: tablet07@kolpingsp.org"></label></fieldset>';
+    function camposId(x, emails) {
+      return '<fieldset class="tb-fs cad-fs"><legend>Identificação do aparelho · opcional</legend><p class="dica" style="margin:0 0 8px">No tablet: Configurações › Sobre o tablet (IMEI e nº de série).</p>' +
+        '<div class="cad-two"><label class="campo"><span>IMEI</span><input class="entrada" id="tb-imei" inputmode="numeric" value="' + esc(x ? x.imei || '' : '') + '" placeholder="15 números"></label>' +
+        '<label class="campo"><span>Nº de série</span><input class="entrada" id="tb-serie" value="' + esc(x ? x.numero_serie || '' : '') + '" placeholder="ex.: R9XW…" style="text-transform:uppercase"></label></div>' +
+        '<label class="campo"><span>Conta do aparelho (e-mail)</span><input class="entrada" id="tb-email" type="email" list="tb-el" value="' + esc(x ? x.email_conta || '' : '') + '" placeholder="ex.: tablets9@kolpingestadualsp.onmicrosoft.com"><datalist id="tb-el">' + (emails || []).map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist><small class="dica">A lista mostra as contas já usadas nos outros tablets.</small></label></fieldset>';
     }
     function lerId(f) { function v(id) { var e = f.querySelector(id); return e ? e.value.trim() : ''; } return { imei: v('#tb-imei'), serie: v('#tb-serie'), email: v('#tb-email') }; }
     /* ---------- Etiquetas (modelo A2 · 75 × 38 mm, folha A4) ---------- */

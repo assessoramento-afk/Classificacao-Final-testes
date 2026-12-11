@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  var VERSAO_APP = '1.15.2';
+  var VERSAO_APP = '1.15.3';
   var SB = { url: 'https://nctyfeoifbuloihidabg.supabase.co', chave: 'sb_publishable_PPZ9u2KDQa9UjnWjVBa8fA_oexm1iHh' };
   var app = document.getElementById('app'), M = window.CF.testesMotor, esc = window.CF.ui.esc;
   var LOGO = 'img/gol_dark.png';
@@ -250,18 +250,23 @@
   function telaNumero(msg) {
     clearInterval(pollPedido);
     var num = '';
-    app.innerHTML = '<div class="entrada" style="background:var(--fundo)"><h1>Ligar este tablet</h1><p class="sub">' + esc(msg || 'Digite o número da etiqueta colada no verso do tablet.') + '</p>' +
-      '<div class="cofre num-etq"><div class="painel"><div class="ne-r">NÚMERO DA ETIQUETA</div><div class="cod" id="ne-cod"></div>' +
-      '<div class="kb so-num ne-kb" id="ne-kb">' + '1234567890'.split('').map(function (t) { return '<button type="button" class="num" data-t="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
-      '<div class="ne-ac"><button type="button" class="ne-ap" data-t="⌫">⌫ Apagar</button><button type="button" class="ne-ok" id="ne-ok" disabled>Digite o número</button></div></div></div>' +
-      '<p class="ne-alt">Também dá para: ' + ('BarcodeDetector' in window && navigator.mediaDevices ? '<button type="button" class="bsec" id="ne-etq">🏷 Ler a etiqueta</button> ' : '') +
-      '<button type="button" class="bsec" id="ne-cod6">Usar o código de 6 números</button> <button type="button" class="bsec" id="ne-sem">Tablet sem etiqueta</button></p></div>';
+    var camOk = 'BarcodeDetector' in window && navigator.mediaDevices;
+    function op(id, ic, t, d) { return '<button type="button" class="lg-o" id="' + id + '"><span class="ic">' + ic + '</span><span><b>' + t + '</b><small>' + d + '</small></span><span class="ar">›</span></button>'; }
+    app.innerHTML = '<div class="etq-w"><div class="etq-c"><div class="etq-h"><img src="../assets/img/gol_dark.png" alt=""><div class="etq-t"><small>LIGAR ESTE TABLET</small><b>Qual é o número da etiqueta?</b></div><span class="etq-s" id="ne-selo"><small>TABLET</small><i>··</i></span></div>' +
+      '<div class="etq-st" style="background:#f7f3f1;color:#4a413d;font-weight:600">' + (msg ? esc(msg) : '🏷 O número está na etiqueta colada no verso do tablet.') + '</div></div>' +
+      '<div class="lg-k">' + '123456789'.split('').map(function (t) { return '<button type="button" data-t="' + t + '">' + t + '</button>'; }).join('') +
+      '<button type="button" class="ap" data-t="⌫">⌫ Apagar</button><button type="button" data-t="0">0</button><button type="button" class="ap" data-t="C">Limpar</button></div>' +
+      '<button type="button" class="lg-go" id="ne-ok" disabled>Digite o número da etiqueta</button>' +
+      '<div class="etq-p">OUTRAS FORMAS</div>' +
+      (camOk ? op('ne-etq', '📷', 'Ler a etiqueta com a câmera', 'Aponte para a etiqueta de outro tablet ou solta.') : '') +
+      op('ne-cod6', '🔢', 'Usar o código de 6 números', 'Gerado no sistema em Tablets › Novo código.') +
+      op('ne-sem', '❔', 'Tablet sem etiqueta', 'Pede liberação como tablet novo.') + '</div>';
     function desenha() {
-      document.getElementById('ne-cod').innerHTML = '<span class="ne-tb">TABLET</span>' + [0, 1].map(function (i) { return '<span class="' + (num[i] ? 'f n' : '') + '">' + (num[i] || '•') + '</span>'; }).join('');
-      var ok = document.getElementById('ne-ok'); ok.disabled = !num; ok.textContent = num ? 'Pedir liberação do TABLET ' + ('0' + num).slice(-2) : 'Digite o número';
+      var sl = document.getElementById('ne-selo'); sl.classList.toggle('vz', !num); sl.querySelector('i').textContent = num ? ('0' + num).slice(-2) : '··';
+      var ok = document.getElementById('ne-ok'); ok.disabled = !num; ok.textContent = num ? 'Pedir liberação do TABLET ' + ('0' + num).slice(-2) : 'Digite o número da etiqueta';
     }
     desenha();
-    app.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { var t = b.getAttribute('data-t'); if (t === '⌫') num = num.slice(0, -1); else if (num.length < 2) num += t; desenha(); }); });
+    app.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { var t = b.getAttribute('data-t'); if (t === '⌫') num = num.slice(0, -1); else if (t === 'C') num = ''; else if (num.length < 2) num += t; desenha(); }); });
     document.getElementById('ne-ok').addEventListener('click', async function () {
       if (!num) return;
       if (!online()) { aviso('Para ligar o tablet é preciso internet (Wi-Fi, roteador 4G ou celular).', 'erro'); return; }

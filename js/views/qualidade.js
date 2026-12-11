@@ -35,7 +35,7 @@
     var its = [], cks = [];
     try { its = ((await sb.from('qualidade_itens').select('*').order('tipo').order('nome')).data) || []; cks = ((await sb.from('qualidade_checks').select('*').order('ordem')).data) || []; } catch (e) {}
     var box = area.querySelector('#ql');
-    if (!its.length) { box.innerHTML = '<section class="card bloco"><p class="dica">Nenhum item ainda. Falta rodar o SQL da Q5 (fase6_26) ou marcar testes como "Aplicado no tablet".</p></section>'; return; }
+    if (!its.length) { box.innerHTML = '<section class="card bloco"><p class="dica vz">Nenhum item ainda. Falta rodar o SQL da Q5 (fase6_26) ou marcar testes como "Aplicado no tablet".</p></section>'; return; }
     function de(id) { return cks.filter(function (c) { return c.item_id === id; }); }
     var cont = { liberado: 0, conf: 0, pend: 0, bloq: 0 };
     its.forEach(function (i) { if (i.status === 'liberado') cont.liberado++; else if (i.status === 'bloqueado') cont.bloq++; else if (i.status === 'pendencia') cont.pend++; else cont.conf++; });

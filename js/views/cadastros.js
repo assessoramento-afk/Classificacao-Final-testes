@@ -224,7 +224,7 @@
           '<select class="entrada" data-va="' + i + '" aria-label="Área"><option value="">Área…</option>' + areasV.map(function (a) { return '<option value="' + a.id + '"' + (a.id === v.area_id ? ' selected' : '') + '>' + esc(a.nome) + '</option>'; }).join('') + '</select>' +
           '<select class="entrada" data-vt="' + i + '" aria-label="Turno">' + TURNOS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === (v.turno || '') ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
           '<button type="button" class="btn btn-p btn-perigo" data-vx="' + i + '" aria-label="Remover vaga">✕</button></div>';
-      }).join('') : '<p class="dica" style="margin:0">Nenhuma vaga cadastrada.</p>';
+      }).join('') : '<p class="dica vz" style="margin:0">Nenhuma vaga cadastrada.</p>';
       box.querySelectorAll('[data-vn]').forEach(function (x) { x.addEventListener('input', function () { vagas[+x.getAttribute('data-vn')].nome = x.value; }); });
       box.querySelectorAll('[data-va]').forEach(function (x) { x.addEventListener('change', function () { vagas[+x.getAttribute('data-va')].area_id = x.value || null; }); });
       box.querySelectorAll('[data-vt]').forEach(function (x) { x.addEventListener('change', function () { vagas[+x.getAttribute('data-vt')].turno = x.value || null; }); });

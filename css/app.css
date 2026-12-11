@@ -2244,3 +2244,52 @@ html[data-tema="escuro"] .tb-st.tb-app { color: #c9bff5; }
 .e3-topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .e3-topo h2 { flex: 1; margin: 0 0 4px; }
 .lp-nums { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px 12px 0 16px; } .lp-nums span { font-size: 11px; font-weight: 700; color: #e0631f; background: #fff6f0; border: 1px solid #f3c7a8; border-radius: 99px; padding: 2px 8px; }
 .lp-salvo { margin-left: auto; font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #2f7a4c; }
+
+/* 4.31.15 · janela da lista para portaria no padrão das etiquetas */
+.lp-jan { overflow: hidden; }
+.lp-jan .janela-cab { background: linear-gradient(135deg, #2d2626, #1d1818); border-bottom: 0; padding: 14px 18px; }
+.lp-jan .janela-cab h2 { display: flex; align-items: center; gap: 12px; color: #f4f1ef; font-size: 18px; flex: 1; }
+.lp-jan .janela-cab h2 img { width: 42px; height: 42px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(238,115,48,.7); }
+.lp-jan .janela-cab h2 small { display: block; font-size: 10px; font-weight: 800; letter-spacing: .14em; color: #cfc7c7; }
+.lp-jan .janela-x { background: transparent; color: #f4f1ef; border-color: #5a4f4f; }
+.lp-selo { min-width: 64px; height: 50px; padding: 0 10px; border-radius: 12px; background: linear-gradient(135deg, #f08a4b, #e0631f); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #1b1111; box-shadow: 0 4px 14px rgba(224,99,31,.45); }
+.lp-selo small { font-size: 7.5px; font-weight: 800; letter-spacing: .16em; color: #3a1a0a; } .lp-selo i { font: 800 23px ui-monospace, Menlo, monospace; font-style: normal; line-height: 1; }
+.lp-jan .janela-pe { background: #faf8f7; align-items: center; } .lp-jan .lp-salvo { margin: 0 auto 0 0; font-size: 12px; }
+.lp-jan .lp-reg { color: #2f7a4c; }
+.lp-emp { width: 100%; height: 48px; font-size: 15px; }
+.lp-jan .lp-g { grid-template-columns: 1.4fr 1fr; }
+.lp-jan .lp-op { width: 100%; box-sizing: border-box; border-width: 1.5px; border-radius: 12px; }
+.lp-jan .lp-op input { accent-color: #ee7330; width: 18px; height: 18px; }
+.lp-tbs { margin-top: 16px; border-top: 1px solid var(--borda); padding-top: 14px; }
+.lp-jan .lp-acoes { display: flex; gap: 12px; flex-wrap: wrap; }
+.lp-scan { flex: 1 1 320px; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; border: 2px dashed #ee7330; background: linear-gradient(180deg, #fff8f3, #fff); text-align: left; cursor: pointer; font-family: inherit; color: inherit; }
+.lp-scan .ic { flex: none; width: 50px; height: 50px; border-radius: 14px; background: #ee7330; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.lp-scan b { display: block; font-size: 16px; } .lp-scan small { font-size: 12px; color: var(--texto-2); }
+.lp-mao { flex: 0 1 230px; min-height: 60px; border-radius: 16px; border: 1.5px solid #e3dcd8; background: #faf8f7; font: 700 14px Poppins, sans-serif; color: #4a413d; text-align: center; text-align-last: center; cursor: pointer; padding: 0 10px; }
+@media (max-width: 640px) { .lp-mao { flex: 1 1 100%; } .lp-jan .lp-g { grid-template-columns: 1fr; } }
+.lp-jan .lp-sel { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; margin-top: 12px; }
+.lp-mini { position: relative; height: 46px; border-radius: 10px; background: linear-gradient(135deg, #f08a4b, #e0631f); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #1b1111; }
+.lp-mini small { font-size: 6.5px; font-weight: 800; letter-spacing: .14em; color: #3a1a0a; } .lp-mini i { font: 800 17px ui-monospace, Menlo, monospace; font-style: normal; line-height: 1; }
+.lp-mini button { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid #e3dcd8; font-size: 12px; line-height: 1; color: #6a605c; cursor: pointer; padding: 0; }
+.lp-jan .lp-sel > .dica { grid-column: 1 / -1; }
+
+/* 4.31.16 · Cadastrar tablet no padrão das etiquetas */
+.cad-row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; }
+.cad-etq { font: 800 22px ui-monospace, Menlo, monospace !important; text-align: center; height: 48px; }
+.cad-st { display: block; font-size: 11.5px; margin-top: 4px; color: var(--texto-3); font-weight: 600; } .cad-st.ok { color: #2f7a4c; } .cad-st.al { color: #a83a36; }
+.cad-fs { border-radius: 14px; background: #fcfbfa; } .cad-fs legend { color: #ee7330; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.cad-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 560px) { .cad-row, .cad-two { grid-template-columns: 1fr; } }
+/* 4.31.16 · mensagens de "sem dados" no centro, em todas as telas */
+.dica.vz { text-align: center; padding: 14px 10px; }
+.dica.vz::before { content: "📭"; display: block; width: 40px; height: 40px; line-height: 40px; margin: 0 auto 8px; border-radius: 50%; background: color-mix(in srgb, var(--texto) 5%, transparent); font-size: 18px; }
+.lp-sel > .dica.vz::before, #lp-r .dica.vz::before { display: none; }
+/* 4.31.16 · Painéis no padrão dos cards (branco, barra colorida, ícone) */
+.gf-g { background: var(--cartao-solido, #fff); position: relative; overflow: hidden; align-self: start; padding-left: 22px; }
+.gf-g::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c, #ee7330); }
+.gf-cab { border-bottom: 1px solid var(--borda); padding-bottom: 12px; align-items: center; }
+.gf-cab > div { flex: 1; min-width: 0; }
+.gf-ic { flex: none; width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: color-mix(in srgb, var(--c, #ee7330) 14%, #fff); }
+.px-kp div { position: relative; overflow: hidden; background: var(--cartao-solido, #fff); }
+.px-kp div::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--k, transparent); }
+.px-it { background: var(--cartao-solido, #fff); position: relative; }

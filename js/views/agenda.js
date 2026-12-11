@@ -146,7 +146,7 @@
           var ds = ano + '-' + pad(mes + 1) + '-' + pad(d), its = itensDoDia(ds); if (!its.length) continue;
           corpo += '<div class="ag-ldia' + (ds === hojeS ? ' hoje' : '') + '"><span class="ag-ld">' + SEM[new Date(ano, mes, d).getDay()] + '<b>' + d + '</b></span><div>' + its.map(function (x, i) { return item(x, i, ds); }).join('') + '</div></div>';
         }
-        corpo = '<section class="card ag-lista">' + (corpo || '<p class="dica" style="margin:6px 0">Nada marcado neste mês.</p>') + '</section>';
+        corpo = '<section class="card ag-lista">' + (corpo || '<p class="dica vz" style="margin:6px 0">Nada marcado neste mês.</p>') + '</section>';
       } else {
         var cel = SEM.map(function (x) { return '<span class="ag-cab">' + x + '</span>'; }).join('');
         for (var k = 0; k < primeiro.getDay(); k++) cel += '<span class="ag-cel vazio"></span>';

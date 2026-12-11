@@ -282,7 +282,7 @@
         try {
           var l = await dados.saude.resolvidos();
           ui.janela({ titulo: 'Erros resolvidos', confirmarDescarte: false,
-            corpo: l.length ? l.map(function (x) { return '<div class="sd-det"><b>' + esc(x.mensagem || x.assinatura) + '</b><small style="display:block">' + x.vezes + ' vez(es) antes de resolver · tela ' + esc(x.tela || '?') + ' · resolvido em ' + new Date(x.resolvido_em).toLocaleString('pt-BR') + (x.versao ? ' (versão ' + esc(x.versao) + ')' : '') + (x.por ? ' por ' + esc(x.por) : '') + '</small></div>'; }).join('') : '<p class="dica">Nenhum erro resolvido.</p>',
+            corpo: l.length ? l.map(function (x) { return '<div class="sd-det"><b>' + esc(x.mensagem || x.assinatura) + '</b><small style="display:block">' + x.vezes + ' vez(es) antes de resolver · tela ' + esc(x.tela || '?') + ' · resolvido em ' + new Date(x.resolvido_em).toLocaleString('pt-BR') + (x.versao ? ' (versão ' + esc(x.versao) + ')' : '') + (x.por ? ' por ' + esc(x.por) : '') + '</small></div>'; }).join('') : '<p class="dica vz">Nenhum erro resolvido.</p>',
             botoes: [{ texto: 'Fechar', acao: 'fechar' }] });
         } catch (e) { erro(e); }
       });
@@ -451,7 +451,7 @@
           return ui.card({ cor: x.ativa === false ? '#8a8486' : es ? '#3b82f6' : '#8b6fd6', lead: '<span class="cv-ico">' + (es ? '🏫' : '🤝') + '</span>', kicker: es ? 'ESCOLA' : 'CK · COMUNIDADE KOLPING', titulo: esc(x.nome), sub: x.inep ? 'INEP ' + esc(x.inep) : '',
             selo: ['SITUAÇÃO', x.ativa === false ? 'inativa' : 'ativa', x.ativa === false ? 'cz' : (es ? '' : 'roxo')], corpo: [['local', 'CIDADE', esc(x.cidade || '—')], ['pessoa', es ? 'CONTATO' : 'RESPONSÁVEL', esc(cont || '—')]],
             acoes: pode ? '<button type="button" class="btn btn-p" data-ed="' + x.id + '">Editar</button>' : '' });
-        })) : '<section class="card bloco"><p class="dica" style="margin:0">Nenhuma ' + (aba === 'escolas' ? 'escola' : 'CK') + ' cadastrada ainda.</p></section>');
+        })) : '<section class="card bloco"><p class="dica vz" style="margin:0">Nenhuma ' + (aba === 'escolas' ? 'escola' : 'CK') + ' cadastrada ainda.</p></section>');
       box.querySelectorAll('[data-aba]').forEach(function (b) { b.addEventListener('click', function () { aba = b.getAttribute('data-aba'); desenhar(); }); });
       var bn = box.querySelector('#ec-novo'); if (bn) bn.addEventListener('click', function () { editar({}); });
       box.querySelectorAll('[data-ed]').forEach(function (b) { b.addEventListener('click', function () { editar(lista[aba].filter(function (x) { return x.id === b.getAttribute('data-ed'); })[0]); }); });
@@ -495,7 +495,7 @@
           return ui.card({ cor: T[e.tipo].cor, lead: '<span class="cv-ico">' + (e.tipo === 'feriado' ? '🗓️' : e.tipo === 'facultativo' ? '📅' : '⭐') + '</span>', kicker: esc(T[e.tipo].nome).toUpperCase(), titulo: esc(e.titulo), sub: esc(e.detalhe || ''),
             selo: ['DIA', br(e.data_ini).slice(0, 5)], corpo: [['cal', 'QUANDO', dias]],
             acoes: pode ? '<button type="button" class="btn btn-p" data-ed="' + e.id + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-ex="' + e.id + '">Excluir</button>' : '' });
-        })) : '<section class="card bloco"><p class="dica" style="margin:0">Nada cadastrado neste ano' + (st.tipo ? ' para este tipo' : '') + '.</p></section>');
+        })) : '<section class="card bloco"><p class="dica vz" style="margin:0">Nada cadastrado neste ano' + (st.tipo ? ' para este tipo' : '') + '.</p></section>');
       box.querySelectorAll('[data-ano]').forEach(function (b) { b.addEventListener('click', function () { st.ano = b.getAttribute('data-ano'); desenhar(); }); });
       box.querySelectorAll('[data-tipo]').forEach(function (b) { b.addEventListener('click', function () { st.tipo = b.getAttribute('data-tipo'); desenhar(); }); });
       var bp = box.querySelector('#fe-pdf'); if (bp) bp.addEventListener('click', function () { window.CF.importarEventos.abrir(function () { carregar(); G.sincronizar(true); }); });

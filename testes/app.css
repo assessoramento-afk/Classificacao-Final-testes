@@ -537,3 +537,14 @@ button { font-family: inherit; }
 .etq-o b em { font-style: normal; display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .06em; color: #fff; background: #3FA66B; border-radius: 99px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
 .etq-o .ar { margin-left: auto; font-size: 22px; color: #b9aea9; }
 .etq-v { align-self: center; background: none; border: 0; color: #6a605c; font: 600 14px Poppins, sans-serif; padding: 8px 16px; cursor: pointer; }
+/* 1.15.3 · Ligar este tablet pelo número da etiqueta */
+.etq-s.vz i { color: #3a1a0a; opacity: .45; }
+.lg-k { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 16px; background: linear-gradient(180deg, #231d1d, #171313); border-radius: 18px; }
+.lg-k button { height: 64px; border-radius: 14px; border: 1px solid #3a3232; background: linear-gradient(180deg, #3a3333, #2b2525); color: #ff9a5c; font: 800 28px Poppins, sans-serif; box-shadow: 0 3px 0 #120f0f; cursor: pointer; touch-action: manipulation; }
+.lg-k button:active { transform: translateY(2px); box-shadow: 0 1px 0 #120f0f; }
+.lg-k .ap { color: #f4f1ef; font-size: 16px; }
+.lg-go { width: 100%; min-height: 60px; border-radius: 16px; border: 0; font: 800 17px Poppins, sans-serif; background: linear-gradient(135deg, #f08a4b, #e0631f); color: #1b1111; box-shadow: 0 6px 18px rgba(224,99,31,.35); cursor: pointer; }
+.lg-go:disabled { background: #e6e0dc; color: #9a8f8a; box-shadow: none; cursor: default; }
+.lg-o { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid #ebe5e1; background: #fff; font-family: inherit; text-align: left; cursor: pointer; color: inherit; }
+.lg-o .ic { width: 38px; height: 38px; border-radius: 11px; background: #f4f1ee; display: flex; align-items: center; justify-content: center; font-size: 19px; flex: none; }
+.lg-o b { display: block; font-size: 14px; color: #231f1f; } .lg-o small { font-size: 12px; color: #6a605c; } .lg-o .ar { margin-left: auto; color: #b9aea9; font-size: 20px; }

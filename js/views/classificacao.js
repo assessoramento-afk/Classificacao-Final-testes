@@ -174,7 +174,7 @@
             return '<div class="drv-li"><span>' + (/\.xlsx$/i.test(a.nome) ? '📊' : (/\.png$/i.test(a.nome) ? '🖼' : '📄')) + ' <b>' + esc(a.nome) + '</b><small>' + esc((a.caminho || '').split('/').pop()) + ' · ' + new Date(a.atualizado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</small></span>' +
               (a.link ? '<a class="btn btn-p" href="' + esc(a.link) + '" target="_blank" rel="noopener">Abrir</a>' : '') + '</div>';
           }).join('') + (l[0].pasta_id ? '<p style="margin:6px 0 0"><a class="btn btn-p" href="https://drive.google.com/drive/folders/' + esc(l[0].pasta_id) + '" target="_blank" rel="noopener">Abrir a pasta no Drive</a></p>' : '')
-          : '<p class="dica" style="margin:0">Nenhum arquivo deste processo foi salvo no Drive ainda. Ao baixar o PDF, o Excel ou uma ficha, a cópia aparece aqui.</p>');
+          : '<p class="dica vz" style="margin:0">Nenhum arquivo deste processo foi salvo no Drive ainda. Ao baixar o PDF, o Excel ou uma ficha, a cópia aparece aqui.</p>');
       } catch (e) { el.innerHTML = '<h2 style="font-size:16px;margin:0">Arquivos no Drive</h2><p class="dica" style="margin:0">Não foi possível carregar a lista.</p>'; }
     }
     function ligar() {

@@ -250,20 +250,20 @@
       function quando(ds) { return ds.length > 1 ? (ds.length > 2 ? dataBR(ds[0]).slice(0, 5) + ' a ' + dataBR(ds[ds.length - 1]).slice(0, 5) : ds.map(function (z) { return dataBR(z).slice(0, 5); }).join(' e ')) + ' · ' : ''; }
       var cores = base.coresG || {}, usadas = {};
       var corpo = lista.map(function (it) {
-        if (it.f) return '<div class="px-fer">⚑ ' + dataBR(it.d).slice(0, 5) + ' · ' + SEM[new Date(it.d + 'T12:00:00').getDay()] + ' · feriado (' + esc(it.f.titulo) + ')</div>';
+        if (it.f) return '<div class="px-it" style="--c:#8b6fd6">' + dia(it.d) + '<div class="px-inf"><b>' + esc(it.f.titulo) + '</b><small>Feriado</small></div></div>';
         var x = it.x;
         if (x.g) {
           var c = cores[x.g.agenda_id] || {}, cor = c.cor || '#2f6fd0', nome = c.nome || x.g.agenda_nome || 'Google'; usadas[nome] = cor;
-          return '<div class="px-it" style="--c:' + cor + '">' + dia(x.ds[0]) + '<div class="px-inf"><b>' + esc(x.g.titulo) + '</b><small>' + esc(quando(x.ds) + (x.g.dia_inteiro ? 'dia inteiro' : window.CF.agendaG.hora(x.g.inicio) + ' – ' + window.CF.agendaG.hora(x.g.fim)) + ' · ' + nome) + '</small></div></div>';
+          return '<div class="px-it" style="--c:' + cor + '">' + dia(x.ds[0]) + '<div class="px-inf"><b>' + esc(x.g.titulo) + '</b><small>' + esc(quando(x.ds) + (x.g.dia_inteiro ? 'dia inteiro' : (!x.g.fim || window.CF.agendaG.hora(x.g.inicio) === window.CF.agendaG.hora(x.g.fim) ? window.CF.agendaG.hora(x.g.inicio) : window.CF.agendaG.hora(x.g.inicio) + ' – ' + window.CF.agendaG.hora(x.g.fim))) + ' · ' + nome) + '</small></div></div>';
         }
         usadas['Turmas do sistema'] = '#2f6fd0';
         return '<div class="px-it" style="--c:#2f6fd0">' + dia(x.ds[0]) + '<div class="px-inf"><b>' + esc(x.t.nome) + '</b><small>' + esc(quando(x.ds) + ui.titulo(nomeEmp(x.p.empresa_id, x.p.id)) + ' · ' + ui.titulo(x.p.vaga)) + '</small></div></div>';
       }).join('');
-      if (fer.length) usadas['Feriado'] = '#7d7577';
-      return '<section class="card gf-g"><div class="gf-cab"><div><h2>Próximas turmas</h2><p>Turmas do sistema e agendas escolhidas em Integrações</p></div><a class="btn btn-p" href="#/cadastros/turmas">Ver todas</a></div>' +
-        (lista.length ? '<div class="px-kp"><div><b>' + nT + '</b><span>turmas</span></div><div><b>' + nE + '</b><span>eventos</span></div><div><b>' + fer.length + '</b><span>feriado' + (fer.length === 1 ? '' : 's') + '</span></div></div>' + corpo +
+      if (fer.length) usadas['Feriados'] = '#8b6fd6';
+      return '<section class="card gf-g" style="--c:#2f6fd0"><div class="gf-cab"><span class="gf-ic">📅</span><div><h2>Próximas turmas</h2><p>Turmas do sistema e agendas escolhidas em Integrações</p></div><a class="btn btn-p" href="#/cadastros/turmas">Ver todas</a></div>' +
+        (lista.length ? '<div class="px-kp"><div style="--k:#2f6fd0"><b>' + nT + '</b><span>turmas</span></div><div style="--k:#3FA66B"><b>' + nE + '</b><span>eventos</span></div><div style="--k:#8b6fd6"><b>' + fer.length + '</b><span>feriado' + (fer.length === 1 ? '' : 's') + '</span></div></div>' + corpo +
           '<div class="gc-leg">' + Object.keys(usadas).map(function (k) { return '<span><i style="background:' + usadas[k] + ';border-radius:3px"></i>' + esc(k) + '</span>'; }).join('') + '</div>'
-          : '<p class="dica" style="margin:18px 0">Nenhuma turma marcada.</p>') + '</section>';
+          : '<p class="dica vz" style="margin:8px 0">Nenhuma turma marcada.</p>') + '</section>';
     }
 
     var graficos = {};   // id → { titulo, sub, g(paleta) }
@@ -277,12 +277,15 @@
         empresa: { titulo: 'Na empresa (acompanhamento)', sub: 'Jovens aprovados pelas empresas · ' + (st.empresa ? nomeEmp(st.empresa) : 'todas as empresas'), f: function (Q) { return gEmpresa(d.ac, Q); } }
       };
       if (!admin) delete graficos.empresa;
+      var VIS = { resultado: ['#ee7330', '🏁'], meses: ['#5b6b8a', '📈'], areas: ['#ee7330', '📊'], empresa: ['#3FA66B', '🏢'] };
+      var VAZIO = { areas: 'Ainda não há notas no período.', empresa: 'Ainda não há jovens aprovados no período.' };
+      function cab(id, gr) { var v = VIS[id] || ['#ee7330', '📊']; return '<div class="gf-cab"><span class="gf-ic">' + v[1] + '</span><div><h2>' + esc(gr.titulo) + '</h2><p>' + esc(gr.sub) + '</p></div>'; }
       function cartao(id, extra) {
-        var gr = graficos[id], g = gr.f(P);
-        if (id === 'resultado' && g) return '<section class="card gf-g"><div class="gf-cab"><div><h2>' + esc(gr.titulo) + '</h2><p>' + esc(gr.sub) + '</p></div><button type="button" class="btn btn-p" data-png="' + id + '">⬇ Baixar</button></div>' + htmlResultado(d.res) + '</section>';
-        return '<section class="card gf-g"><div class="gf-cab"><div><h2>' + esc(gr.titulo) + '</h2><p>' + esc(gr.sub) + '</p></div>' +
+        var gr = graficos[id], g = gr.f(P), cor = (VIS[id] || ['#ee7330'])[0];
+        if (id === 'resultado' && g) return '<section class="card gf-g" style="--c:' + cor + '">' + cab(id, gr) + '<button type="button" class="btn btn-p" data-png="' + id + '">⬇ Baixar</button></div>' + htmlResultado(d.res) + '</section>';
+        return '<section class="card gf-g" style="--c:' + cor + '">' + cab(id, gr) +
           (g ? '<button type="button" class="btn btn-p" data-png="' + id + '">⬇ Baixar</button>' : '') + '</div>' +
-          (g ? '<div class="gf-svg">' + svgTexto(g).replace('<svg ', '<svg role="img" aria-label="' + esc(gr.titulo) + '" style="width:100%;height:auto" ') + '</div>' : '<p class="dica" style="margin:18px 0">Ainda não há dados para este gráfico no período.</p>') + (extra || '') + '</section>';
+          (g ? '<div class="gf-svg">' + svgTexto(g).replace('<svg ', '<svg role="img" aria-label="' + esc(gr.titulo) + '" style="width:100%;height:auto" ') + '</div>' : '<p class="dica vz" style="margin:8px 0">' + (VAZIO[id] || 'Ainda não há dados para este gráfico no período.') + '</p>') + (extra || '') + '</section>';
       }
       var aprov = d.totAll ? pct(d.tot.aprovado, d.totAll) : null;
       var kpis = [

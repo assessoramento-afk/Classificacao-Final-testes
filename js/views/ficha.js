@@ -209,7 +209,7 @@
     }
     function blocoTestes() {
       var ts = f.testes || [];
-      if (!ts.length) return '<p class="dica">Nenhum teste neste processo.</p>';
+      if (!ts.length) return '<p class="dica vz">Nenhum teste neste processo.</p>';
       return '<div class="tabela-rolar"><table class="fc-tt"><thead><tr><th>Teste</th><th>Área</th><th class="num">Nota</th><th>Avaliador</th></tr></thead><tbody>' +
         ts.map(function (t) {
           var pend = t.lancadas < t.total;
@@ -220,7 +220,7 @@
     }
     function blocoObs() {
       var os = f.observacoes || [];
-      if (!os.length) return '<p class="dica" style="margin:0">Nenhuma observação registrada.</p>';
+      if (!os.length) return '<p class="dica vz" style="margin:0">Nenhuma observação registrada.</p>';
       return os.map(function (o) { return '<div class="fc-obs"><small class="lbl">' + esc(o.teste + (o.autor ? ' · ' + o.autor : '')) + '</small><p>' + esc(o.texto) + '</p></div>'; }).join('');
     }
 
@@ -249,7 +249,7 @@
               '<div class="fc-cart"><h2>' + esc(dd.lista ? dd.lista.titulo : '') + '</h2><ul class="fc-lista">' + lista.map(function (x) { return '<li><span>' + esc(x.nome) + '</span><b>' + (x.nota == null ? '—' : Number(x.nota).toFixed(1).replace('.', ',')) + '</b></li>'; }).join('') + '</ul>' +
                 '<p class="fc-faixas2"><b style="color:' + c().COR.aprovado + '">●</b> aprovado a partir de ' + c().corteTxt(f.processo.corte_aprovado) + ' &nbsp; <b style="color:' + c().COR.backup + '">●</b> backup ' + c().corteTxt(f.processo.corte_backup) + ' a ' + c().corteTxt(f.processo.corte_aprovado - 0.01) + '</p></div></div>' : '') +
             (dd.motivoTxt && !desist ? '<div class="fc-cart fc-cart-motivo"><h2>Motivo</h2><p>' + esc(dd.motivoTxt) + '</p>' + (dd.motivoObs ? '<p>' + esc(dd.motivoObs) + '</p>' : '') + (dd.motivoPor ? '<small>Aplicado por ' + esc(dd.motivoPor) + '</small>' : '') + '</div>' : '') +
-            '<div class="fc-cart"><h2>Observações dos avaliadores</h2>' + (dd.observacoes.length ? dd.observacoes.map(function (o) { return '<p><b>' + esc((o.autor || '') + (o.data ? ', ' + o.data : '')) + ':</b> ' + esc(o.texto) + '</p>'; }).join('') : '<p class="dica">Nenhuma observação registrada.</p>') + '</div>' +
+            '<div class="fc-cart"><h2>Observações dos avaliadores</h2>' + (dd.observacoes.length ? dd.observacoes.map(function (o) { return '<p><b>' + esc((o.autor || '') + (o.data ? ', ' + o.data : '')) + ':</b> ' + esc(o.texto) + '</p>'; }).join('') : '<p class="dica vz">Nenhuma observação registrada.</p>') + '</div>' +
             (dd.avaliadorTxt ? '<div class="fc-cart"><h2>Avaliador responsável</h2><p>' + esc(dd.avaliadorTxt) + '</p></div>' : '') +
             '<div class="fc-cart"><h2>Notas dos testes</h2>' + blocoTestes() + '</div>' +
           '</div></section>';

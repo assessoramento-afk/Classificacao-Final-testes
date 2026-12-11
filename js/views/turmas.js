@@ -93,7 +93,7 @@
               selo: [x.momento === 'hoje' ? 'HOJE' : 'INÍCIO', d0 ? dataBR(d0.data).slice(0, 5) : '—', x.momento === 'encerrada' ? 'cz' : ''],
               pills: selo(x.p.situacao), corpo: [['cal', 'DIAS', dias], ['pessoa', 'JOVENS', x.jovens + (x.t.vagas ? ' de ' + x.t.vagas + ' vagas' : '')]],
               acoes: '<a class="btn btn-p" href="#/processos/' + x.p.id + '/jovens?turma=' + x.t.id + '">Abrir turma</a>' });
-          })) : '<p class="dica" style="margin:6px 0 0">Nenhuma turma neste filtro.</p>') + '</section>';
+          })) : '<p class="dica vz" style="margin:6px 0 0">Nenhuma turma neste filtro.</p>') + '</section>';
       ui.seletorVisao(box, 'turmas', 'cards');
       box.querySelectorAll('[data-f]').forEach(function (b) { b.addEventListener('click', function () { st.filtro = b.getAttribute('data-f'); desenhar(); }); });
       var bnt = box.querySelector('#tt-nova'); if (bnt) bnt.addEventListener('click', function () { window.CF.novaTurma({}); });

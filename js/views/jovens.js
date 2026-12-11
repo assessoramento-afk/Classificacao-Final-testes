@@ -444,7 +444,7 @@
           corpo: '<p style="margin:0;color:var(--texto-2)">Encontramos um cadastro com o <b>mesmo nome</b>' + (novoJ.nascimento && existente.nascimento ? ' e a <b>mesma data de nascimento</b>' : '') + '.</p>' +
             '<div class="dup-g"><div class="dup-c"><span class="lbl">Você está cadastrando</span><b>' + esc(novoJ.nome) + '</b><small class="dica">' + (novoJ.nascimento ? 'Nascimento ' + D.completa(novoJ.nascimento) : 'Sem data de nascimento') + (novoJ.telefone ? ' · ' + esc(novoJ.telefone) : '') + '</small></div>' +
             '<div class="dup-c ex"><span class="lbl">Cadastro existente</span><b>' + esc(existente.nome) + '</b><small class="dica">' + (existente.nascimento ? 'Nascimento ' + D.completa(existente.nascimento) : 'Sem data de nascimento') + (existente.telefone ? ' · ' + esc(existente.telefone) : '') + ' · ' + esc(NOME_G[existente.genero] || '') + '</small></div></div>' +
-            (hist.length ? '<span class="lbl">Processos anteriores · ' + hist.length + '</span><div class="tabela-card" style="padding:0"><table class="tabela mini"><thead><tr><th>Processo</th><th>Vaga</th><th>Data</th><th>Nota</th><th>Situação</th></tr></thead><tbody>' + linhas + '</tbody></table></div>' : '<p class="dica">Sem processos anteriores registrados.</p>') +
+            (hist.length ? '<span class="lbl">Processos anteriores · ' + hist.length + '</span><div class="tabela-card" style="padding:0"><table class="tabela mini"><thead><tr><th>Processo</th><th>Vaga</th><th>Data</th><th>Nota</th><th>Situação</th></tr></thead><tbody>' + linhas + '</tbody></table></div>' : '<p class="dica vz">Sem processos anteriores registrados.</p>') +
             '<p class="dica" style="margin:0">Se for a mesma pessoa, o histórico fica todo junto. Os dados do cadastro existente são atualizados com os que você digitou.</p>',
           botoes: [{ texto: 'É outra pessoa, criar novo cadastro', aoClicar: function () { feito = true; resolver(''); return true; } },
                    { texto: 'É a mesma pessoa, usar este cadastro', principal: true, aoClicar: function () { feito = true; resolver(existente.id); return true; } }] });
@@ -646,7 +646,7 @@
             corpo: hs.length ? '<div class="tabela-card" style="padding:0"><table class="tabela mini"><thead><tr><th>Processo</th><th>Vaga</th><th>Turma</th><th>Código</th></tr></thead><tbody>' + hs.map(function (h) {
               var pr = porId(ag.processos, h.processo_id) || {}, em = porId(ag.empresas, pr.empresa_id) || {}, t = porId(ag.turmas, h.turma_id) || {};
               return '<tr><td><a href="#/processos/' + esc(pr.id) + '/jovens">' + esc((em.nome_fantasia || '') + ' · ' + (pr.identificacao || '')) + '</a></td><td>' + esc(pr.vaga || '') + '</td><td>' + esc(t.nome || '') + '</td><td><span class="cod">' + esc(h.codigo) + '</span></td></tr>';
-            }).join('') + '</tbody></table></div>' : '<p class="dica">Sem participações.</p>' });
+            }).join('') + '</tbody></table></div>' : '<p class="dica vz">Sem participações.</p>' });
         });
       });
     }

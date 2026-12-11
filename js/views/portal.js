@@ -359,7 +359,7 @@
               extra: (mot ? '<div class="e3-av al">' + esc(mot) + '</div>' : '') + '<div class="cv-emp"><em>NA EMPRESA</em>' + cel + '</div>',
               acoes: '<a class="btn btn-p" href="#/portal/' + procId + '/ficha/' + j.participacao_id + '">Ver ficha</a>' });
           })) +
-          (vis.length ? '' : '<p class="dica" style="margin:12px 0 0">Nenhum jovem neste filtro.</p>') +
+          (vis.length ? '' : '<p class="dica vz" style="margin:12px 0 0">Nenhum jovem neste filtro.</p>') +
           '<p class="dica" style="margin:12px 0 0">Clique no nome para abrir a ficha. Ao informar que o jovem foi aprovado pela empresa, o sistema pede uma avaliação a cada 3 meses e, ao completar 1 ano, pergunta se ele foi contratado.</p></section>';
       ui.seletorVisao(box, 'portal-ranking', 'lista');
       box.querySelector('#pp-pdf').addEventListener('click', function () { baixarPdf(procId, c, this); });
