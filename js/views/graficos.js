@@ -266,64 +266,173 @@
           : '<p class="dica vz" style="margin:8px 0">Nenhuma turma marcada.</p>') + '</section>';
     }
 
-    var graficos = {};   // id → { titulo, sub, g(paleta) }
+    /* ================= 4.31.17 · Painéis novos (mês a mês) =================
+       Seletor de mês, filtro de empresa, cartões com comparação ao mês anterior
+       (só quando o mês anterior tem dados), média por área, resultado em rosca,
+       próximas turmas, aprovação por processo em anéis, calendário do mês e a
+       classificação do processo mais recente com a nota em bolinhas. */
+    var MESES_N = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    var SIT_N = { aprovado: 'Aprovado', backup: 'Backup', reprovado: 'Reprovado', desistencia: 'Desistência', incompleto: 'Incompleto' };
+    var CORSIT = { aprovado: '#3FA66B', backup: '#E9B500', reprovado: '#D9534F', desistencia: '#8a8486', incompleto: '#8a8486' };
+    st.mes = hoje().slice(0, 7); st.filtro = ''; st.periodo = 'tudo';
+    function mesDesloc(m, n) { var d = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1); return iso(d).slice(0, 7); }
+    function nomeMes(m) { return MESES_N[Number(m.slice(5, 7)) - 1]; }
+    function procsFiltro() {
+      return procs.filter(function (x) {
+        if (x.situacao === 'cancelado') return false;
+        if (st.filtro === 'tipo:empresa') return (x.tipo || 'empresa') === 'empresa';
+        if (st.filtro === 'tipo:escola') return x.tipo === 'escola';
+        if (st.filtro) return x.empresa_id === st.filtro;
+        return true;
+      });
+    }
+    function calcMes(m) {
+      var ps = procsFiltro(), h = hoje();
+      var turmasM = ag.turmas.filter(function (t) { var ds = diasTurma(t.id); return ds.length && ds[0].slice(0, 7) === m && ps.some(function (p) { return p.id === t.processo_id; }); });
+      var avaliados = 0;
+      turmasM.forEach(function (t) { if (diasTurma(t.id)[0] <= h) avaliados += base.parts.filter(function (y) { return y.turma_id === t.id; }).length; });
+      var procM = ps.filter(function (x) { var i = inicioProc(x.id); return i && i.slice(0, 7) === m; });
+      var tot = { aprovado: 0, backup: 0, reprovado: 0, desistencia: 0 }, somaN = 0, nN = 0, somaA = {}, nA = {}, porProc = [];
+      procM.forEach(function (x) {
+        var c = base.cls[x.id]; if (!c) return;
+        var cp = { aprovado: 0, n: 0 };
+        c.jovens.forEach(function (j) {
+          if (tot[j.situacao] != null) tot[j.situacao]++;
+          if (j.situacao === 'desistencia' || j.situacao === 'incompleto') return;
+          cp.n++; if (j.situacao === 'aprovado') cp.aprovado++;
+          if (j.nota != null) { somaN += Number(j.nota); nN++; }
+          Object.keys(j.areas || {}).forEach(function (a) { var v = j.areas[a]; if (v == null) return; somaA[a] = (somaA[a] || 0) + Number(v); nA[a] = (nA[a] || 0) + 1; });
+        });
+        if (cp.n) porProc.push({ id: x.id, nome: nomeEmp(x.empresa_id, x.id) || x.vaga || 'Processo', vaga: x.vaga || '', pct: Math.round(cp.aprovado / cp.n * 100), ini: inicioProc(x.id) });
+      });
+      var totAll = tot.aprovado + tot.backup + tot.reprovado + tot.desistencia;
+      var areas = Object.keys(somaA).map(function (a) { return { nome: a, v: somaA[a] / nA[a] }; }).sort(function (a, b) { return b.v - a.v; });
+      var res = procM.filter(function (x) { return base.cls[x.id]; }).map(function (x) {
+        var c = { aprovado: 0, backup: 0, reprovado: 0, desistencia: 0 };
+        base.cls[x.id].jovens.forEach(function (j) { if (c[j.situacao] != null) c[j.situacao]++; });
+        return { empresa: nomeEmp(x.empresa_id, x.id), vaga: x.vaga || '', cont: c };
+      });
+      var ult = procM.filter(function (x) { return base.cls[x.id]; }).sort(function (a, b) { return (inicioProc(b.id) || '').localeCompare(inicioProc(a.id) || ''); })[0] || null;
+      return { ps: ps, turmasM: turmasM, avaliados: avaliados, procM: procM, tot: tot, totAll: totAll, media: nN ? somaN / nN : null, areas: areas, porProc: porProc, res: res, ult: ult };
+    }
+    function naEmpresa(ps) {
+      var n = 0, c = 0;
+      base.acomp.forEach(function (a) { if (!a.aprovado || !ps.some(function (y) { return y.id === a.processo_id; })) return; if (a.contratado !== false) n++; if (a.contratado === true) c++; });
+      return { n: n, c: c };
+    }
+    function bolinhas(v) {
+      var k = v == null ? 0 : Math.max(0, Math.min(5, Math.round(Number(v))));
+      return '<span class="bol" aria-label="Nota ' + (v == null ? '—' : n1(v)) + ' de 5">' + [1, 2, 3, 4, 5].map(function (i) { return '<i' + (i <= k ? ' class="on"' : '') + '></i>'; }).join('') + '</span>';
+    }
+    function rosca(tot, total) {
+      var R = 54, C = 2 * Math.PI * R, ac = 0, s = '';
+      ['aprovado', 'backup', 'reprovado', 'desistencia'].forEach(function (k) {
+        var v = tot[k] || 0; if (!v) return;
+        var l = C * v / total; s += '<circle cx="70" cy="70" r="' + R + '" fill="none" stroke="' + CORSIT[k] + '" stroke-width="18" stroke-dasharray="' + l.toFixed(2) + ' ' + (C - l).toFixed(2) + '" stroke-dashoffset="' + (-ac).toFixed(2) + '" transform="rotate(-90 70 70)"/>'; ac += l;
+      });
+      return '<svg viewBox="0 0 140 140" class="pn2-rosca" role="img" aria-label="Resultado"><circle cx="70" cy="70" r="' + R + '" fill="none" stroke="var(--surface-2)" stroke-width="18"/>' + s +
+        '<text x="70" y="72" text-anchor="middle" class="pn2-rn">' + total + '</text><text x="70" y="90" text-anchor="middle" class="pn2-rl">jovens</text></svg>';
+    }
+    function anel(p) {
+      var R = 30, C = 2 * Math.PI * R, cor = p.pct >= 60 ? '#3FA66B' : p.pct >= 50 ? '#ee7330' : p.pct >= 40 ? '#E9B500' : '#D9534F';
+      return '<a class="pn2-an" href="#/processos/' + p.id + '/classificacao"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="' + R + '" fill="none" stroke="var(--surface-2)" stroke-width="8"/>' +
+        '<circle cx="40" cy="40" r="' + R + '" fill="none" stroke="' + cor + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + (C * p.pct / 100).toFixed(2) + ' ' + C.toFixed(2) + '" transform="rotate(-90 40 40)"/>' +
+        '<text x="40" y="45" text-anchor="middle">' + p.pct + '%</text></svg><b>' + esc(ui.titulo(p.nome)) + '</b><small>' + esc(p.vaga ? ui.titulo(p.vaga) : 'aprovação') + '</small></a>';
+    }
+    function calendario(m, d) {
+      var ano = Number(m.slice(0, 4)), mi = Number(m.slice(5, 7)) - 1, prim = new Date(ano, mi, 1).getDay(), nd = new Date(ano, mi + 1, 0).getDate(), h = hoje();
+      var marc = {};
+      function marca(ds, tipo, txt) { if (ds.slice(0, 7) !== m) return; var k = ds.slice(8, 10); (marc[k] = marc[k] || []).push([tipo, txt]); }
+      ag.turmas.forEach(function (t) { if (!d.ps.some(function (p) { return p.id === t.processo_id; })) return; diasTurma(t.id).forEach(function (ds) { marca(ds, 'tu', t.nome); }); });
+      if (!st.filtro) (base.gev || []).forEach(function (g) { var nm = ((base.coresG[g.agenda_id] || {}).nome || g.agenda_nome || '').toLowerCase(); if (/assessoramento|feriado|holiday/i.test(nm + ' ' + (g.agenda_id || ''))) return; var di = String(g.data_ini || g.inicio || '').slice(0, 10); if (di) marca(di, 'ag', g.titulo); });
+      (base.esp || []).forEach(function (e) { if (e.tipo === 'feriado') marca(String(e.data_ini).slice(0, 10), 'fe', e.titulo); });
+      var cel = ''; for (var i = 0; i < prim; i++) cel += '<span></span>';
+      for (var dd = 1; dd <= nd; dd++) {
+        var k = ('0' + dd).slice(-2), mk = marc[k] || [], tp = mk.length ? (mk.some(function (x) { return x[0] === 'tu'; }) ? 'tu' : mk.some(function (x) { return x[0] === 'fe'; }) ? 'fe' : 'ag') : '';
+        cel += '<span class="pn2-d' + (tp ? ' ' + tp : '') + (m + '-' + k === h ? ' hj' : '') + '"' + (mk.length ? ' title="' + esc(mk.map(function (x) { return x[1]; }).join(' · ')) + '"' : '') + '>' + dd + '</span>';
+      }
+      return '<div class="pn2-cal"><div class="pn2-cs">' + ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(function (x) { return '<i>' + x + '</i>'; }).join('') + '</div><div class="pn2-cg">' + cel + '</div></div>' +
+        '<div class="gc-leg"><span><i style="background:#2f6fd0;border-radius:3px"></i>Turma</span><span><i style="background:#3FA66B;border-radius:3px"></i>Agenda</span><span><i style="background:#8b6fd6;border-radius:3px"></i>Feriado</span></div>';
+    }
+    function cabG(ic, titulo, sub, extra) { return '<div class="gf-cab"><span class="gf-ic">' + ic + '</span><div><h2>' + esc(titulo) + '</h2><p>' + esc(sub) + '</p></div>' + (extra || '') + '</div>'; }
+    function comp(atual, ant, tipo, mAnt) {   // seta só quando o mês anterior tem dados
+      if (ant == null || atual == null) return '';
+      var nm = nomeMes(mAnt), dif, txt;
+      if (tipo === 'pct') { if (!ant) return ''; dif = (atual - ant) / ant * 100; if (Math.round(dif) === 0) return '<small class="pn2-c">= ' + nm + '</small>'; txt = Math.abs(Math.round(dif)) + '% vs. ' + nm; }
+      else if (tipo === 'nota') { dif = atual - ant; if (Math.abs(dif) < 0.05) return '<small class="pn2-c">= ' + nm + '</small>'; txt = n1(Math.abs(dif)) + ' vs. ' + nm; }
+      else { dif = atual - ant; if (!dif) return '<small class="pn2-c">= ' + nm + '</small>'; txt = Math.abs(dif) + ' vs. ' + nm; }
+      return '<small class="pn2-c ' + (dif > 0 ? 'up' : 'dn') + '">' + (dif > 0 ? '↑ ' : '↓ ') + txt + '</small>';
+    }
+
+    var graficos = {};   // id → { titulo, sub, f(paleta) } · usados no PDF
     function desenhar() {
-      var d = calcular(), P = paletaTela();
-      var rotPer = { '3m': 'Últimos 3 meses', ano: 'Este ano', tudo: 'Todo o período' }[st.periodo] + (st.empresa ? ' · ' + nomeEmp(st.empresa) : ' · todas as empresas');
+      st.empresa = /^tipo:/.test(st.filtro) ? '' : st.filtro; st.tipo = st.filtro === 'tipo:empresa' ? 'empresa' : st.filtro === 'tipo:escola' ? 'escola' : 'todos';
+      var dOld = calcular(), m = st.mes, mA = mesDesloc(m, -1), d = calcMes(m), a = calcMes(mA);
+      var temAnt = a.avaliados > 0 || a.totAll > 0;
+      var rotPer = nomeMes(m).replace(/^./, function (c) { return c.toUpperCase(); }) + ' de ' + m.slice(0, 4) + (st.filtro && !/^tipo:/.test(st.filtro) ? ' · ' + nomeEmp(st.filtro) : st.filtro === 'tipo:escola' ? ' · Profiling Escolas' : st.filtro === 'tipo:empresa' ? ' · Profiling Empresas' : ' · todas as empresas');
+      var ne = naEmpresa(d.ps), nTurmas = d.turmasM.length;
+      var kp = [
+        ['#ee7330', '👥', d.avaliados, 'jovens avaliados', temAnt ? comp(d.avaliados, a.avaliados, 'pct', mA) : ''],
+        ['#3FA66B', '✓', d.tot.aprovado, 'aprovados', temAnt && a.totAll ? comp(d.tot.aprovado, a.tot.aprovado, 'n', mA) : ''],
+        ['#2f6fd0', '⭐', d.media == null ? '—' : n1(d.media), 'nota média', temAnt && a.media != null && d.media != null ? comp(d.media, a.media, 'nota', mA) : ''],
+        admin ? ['#8b6fd6', '🏢', ne.n, 'na empresa', ne.c ? '<small class="pn2-c up">↑ ' + ne.c + ' contratado' + (ne.c === 1 ? '' : 's') + '</small>' : '<small class="pn2-c">acompanhamento</small>']
+              : ['#8b6fd6', '📅', nTurmas, 'turma' + (nTurmas === 1 ? '' : 's') + ' no mês', '']
+      ];
       graficos = {
         resultado: { titulo: 'Resultado por processo', sub: 'Aprovados, backup, reprovados e desistências · ' + rotPer, f: function (Q) { return gResultado(d.res, Q); } },
-        meses: { titulo: 'Jovens avaliados por mês', sub: 'Jovens que participaram das turmas · ' + rotPer, f: function (Q) { return gMeses(d.meses, Q); } },
-        areas: { titulo: 'Média por área', sub: 'Média das notas dos jovens avaliados · ' + rotPer, f: function (Q) { return gAreas(d.areas, Q); } },
-        empresa: { titulo: 'Na empresa (acompanhamento)', sub: 'Jovens aprovados pelas empresas · ' + (st.empresa ? nomeEmp(st.empresa) : 'todas as empresas'), f: function (Q) { return gEmpresa(d.ac, Q); } }
+        areas: { titulo: 'Média por área', sub: 'Nota média de 1 a 5 · ' + rotPer, f: function (Q) { return gAreas(d.areas.slice().sort(function (x, y) { return x.nome.localeCompare(y.nome); }), Q); } }
       };
-      if (!admin) delete graficos.empresa;
-      var VIS = { resultado: ['#ee7330', '🏁'], meses: ['#5b6b8a', '📈'], areas: ['#ee7330', '📊'], empresa: ['#3FA66B', '🏢'] };
-      var VAZIO = { areas: 'Ainda não há notas no período.', empresa: 'Ainda não há jovens aprovados no período.' };
-      function cab(id, gr) { var v = VIS[id] || ['#ee7330', '📊']; return '<div class="gf-cab"><span class="gf-ic">' + v[1] + '</span><div><h2>' + esc(gr.titulo) + '</h2><p>' + esc(gr.sub) + '</p></div>'; }
-      function cartao(id, extra) {
-        var gr = graficos[id], g = gr.f(P), cor = (VIS[id] || ['#ee7330'])[0];
-        if (id === 'resultado' && g) return '<section class="card gf-g" style="--c:' + cor + '">' + cab(id, gr) + '<button type="button" class="btn btn-p" data-png="' + id + '">⬇ Baixar</button></div>' + htmlResultado(d.res) + '</section>';
-        return '<section class="card gf-g" style="--c:' + cor + '">' + cab(id, gr) +
-          (g ? '<button type="button" class="btn btn-p" data-png="' + id + '">⬇ Baixar</button>' : '') + '</div>' +
-          (g ? '<div class="gf-svg">' + svgTexto(g).replace('<svg ', '<svg role="img" aria-label="' + esc(gr.titulo) + '" style="width:100%;height:auto" ') + '</div>' : '<p class="dica vz" style="margin:8px 0">' + (VAZIO[id] || 'Ainda não há dados para este gráfico no período.') + '</p>') + (extra || '') + '</section>';
+      if (admin) graficos.empresa = { titulo: 'Na empresa (acompanhamento)', sub: 'Jovens aprovados pelas empresas', f: function (Q) { return gEmpresa(dOld.ac, Q); } };
+      var kpisPdf = kp.map(function (k) { return [k[0], k[2], k[3], String(k[4]).replace(/<[^>]+>/g, '') || rotPer]; });
+
+      var areasH = d.areas.length ? '<div class="pn2-ar">' + d.areas.map(function (x) {
+        var cor = x.v >= 3.8 ? 'linear-gradient(90deg,#e0631f,#f08a4b)' : x.v >= 3 ? 'linear-gradient(90deg,#ef9a5e,#f5b483)' : 'linear-gradient(90deg,#d99a00,#f0c040)';
+        return '<div class="pn2-arl"><span>' + esc(ui.titulo(x.nome)) + '</span><i><em style="width:' + Math.max(8, x.v / 5 * 100).toFixed(1) + '%;background:' + cor + '">' + n1(x.v) + '</em></i></div>';
+      }).join('') + '</div>' : '<p class="dica vz">Ainda não há notas neste mês.</p>';
+      var tot = d.tot, nT = d.totAll;
+      var resH = nT ? '<div class="pn2-res">' + rosca(tot, nT) + '<ul class="pn2-lg">' + ['aprovado', 'backup', 'reprovado', 'desistencia'].filter(function (k) { return k !== 'desistencia' || tot[k]; }).map(function (k) {
+        return '<li><i style="background:' + CORSIT[k] + '"></i>' + ({ aprovado: 'Aprovados', backup: 'Backup', reprovado: 'Reprovados', desistencia: 'Desistências' }[k]) + '<b>' + tot[k] + '</b></li>'; }).join('') + '</ul></div>'
+        : '<p class="dica vz">Ainda não há resultados neste mês.</p>';
+      var anH = d.porProc.length ? '<div class="pn2-ans">' + d.porProc.sort(function (x, y) { return (x.ini || '').localeCompare(y.ini || ''); }).slice(0, 8).map(anel).join('') + '</div>' : '<p class="dica vz">Nenhum processo com resultado neste mês.</p>';
+      var clH = '';
+      if (d.ult) {
+        var cj = base.cls[d.ult.id].jovens.filter(function (j) { return j.situacao !== 'incompleto'; }).sort(function (x, y) { return (x.posicao || 999) - (y.posicao || 999); }).slice(0, 6);
+        clH = '<section class="card gf-g pn2-cl" style="--c:#ee7330">' + cabG('🏁', 'Classificação · ' + ui.titulo(nomeEmp(d.ult.empresa_id, d.ult.id) || d.ult.vaga), 'Processo mais recente do mês · nota de 1 a 5 em bolinhas', '<a class="btn btn-p" href="#/processos/' + d.ult.id + '/classificacao">Ver tudo ›</a>') +
+          '<div class="pn2-rk">' + cj.map(function (j) {
+            return '<a class="pn2-rl" style="--c:' + CORSIT[j.situacao] + '" href="#/processos/' + d.ult.id + '/ficha/' + j.participacao_id + '"><span class="pn2-ps">' + (j.posicao ? j.posicao + 'º' : '—') + '</span><div><b>' + esc(j.nome) + '</b><small>' + esc(j.codigo || '') + '</small></div>' +
+              bolinhas(j.nota) + '<strong>' + n1(j.nota) + '</strong><span class="pn2-sit">' + (SIT_N[j.situacao] || '') + '</span></a>';
+          }).join('') + '</div></section>';
       }
-      var aprov = d.totAll ? pct(d.tot.aprovado, d.totAll) : null;
-      var kpis = [
-        ['#ee7330', d.sit.andamento, 'Processos em andamento', d.sit.montagem + ' em montagem · ' + d.sit.revisao + ' em revisão'],
-        ['#3f8f9a', d.em15.length, 'Turmas nos próximos 15 dias', d.em15.length ? (d.em15[0].ds[0] === hoje() ? 'a próxima é hoje' : 'a próxima em ' + dataBR(d.em15[0].ds[0])) : 'nenhuma marcada'],
-        ['#5b6b8a', d.avaliados, 'Jovens avaliados', 'em ' + d.nProcPeriodo + ' processo' + (d.nProcPeriodo === 1 ? '' : 's') + ' no período'],
-        ['#3FA66B', aprov == null ? '—' : aprov + '%', 'Aprovação média', d.totAll ? 'backup ' + pct(d.tot.backup, d.totAll) + '% · desistência ' + pct(d.tot.desistencia, d.totAll) + '%' : 'sem resultados no período']
-      ];
-      if (admin && st.tipo !== 'escola') kpis.push(['#D9534F', d.ac.atrasadas, 'Avaliações atrasadas', 'acompanhamento das empresas']);
-      if (st.tipo !== 'empresa') {   // Profiling Escolas: alunos atendidos, turmas e escolas/CKs no período
-        var d0e = desde(), pe = procs.filter(function (x) { return x.tipo === 'escola' && x.situacao !== 'cancelado'; }).filter(function (x) { var i = inicioProc(x.id); return i ? i >= d0e : st.periodo === 'tudo'; });
-        var alunos = {}; (base.parts || []).forEach(function (x) { if (pe.some(function (y) { return y.id === x.processo_id; })) alunos[x.jovem_id] = 1; });
-        var origs = {}; ((base.ori || {}).origens || []).forEach(function (o) { if (pe.some(function (y) { return y.id === o.processo_id; })) origs[o.escola_id || o.ck_id] = 1; });
-        kpis.push(['#2f6fd0', Object.keys(alunos).length, 'Alunos no Profiling Escolas', pe.length + ' turma' + (pe.length === 1 ? '' : 's') + ' · ' + Object.keys(origs).length + ' escola(s)/CK(s)']);
-      }
+      var opts = '<option value="">Todas as empresas</option><option value="tipo:empresa"' + (st.filtro === 'tipo:empresa' ? ' selected' : '') + '>Só Profiling Empresas</option><option value="tipo:escola"' + (st.filtro === 'tipo:escola' ? ' selected' : '') + '>Só Profiling Escolas</option>' +
+        empresas.slice().sort(function (x, y) { return (x.nome_fantasia || '').localeCompare(y.nome_fantasia || ''); }).map(function (e) { return '<option value="' + e.id + '"' + (st.filtro === e.id ? ' selected' : '') + '>' + esc(e.nome_fantasia || e.razao_social) + '</option>'; }).join('');
+      var mesTit = nomeMes(m).replace(/^./, function (c) { return c.toUpperCase(); });
       box.innerHTML =
-        '<div class="gf-topo"><div><h1>Olá, ' + esc(primeiroNome) + '!</h1><p class="dica">Gráficos do Projeto Gol Jovens Talentos</p></div>' +
-          '<div class="gf-filtros">' + [['empresa', 'Empresas'], ['escola', 'Escolas'], ['todos', 'Todos']].map(function (x) {
-            return '<button type="button" class="pt-chip' + (st.tipo === x[0] ? ' on' : '') + '" data-tipo="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '<span class="gf-sep"></span>' + [['3m', '<span class="so-pc">Últimos </span>3 meses'], ['ano', 'Este ano'], ['tudo', 'Tudo']].map(function (x) {
-            return '<button type="button" class="pt-chip' + (st.periodo === x[0] ? ' on' : '') + '" data-per="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
-            '<select class="entrada gf-emp" id="gf-emp" aria-label="Empresa"><option value="">Empresa: todas</option>' + empresas.slice().sort(function (a, b) { return (a.nome_fantasia || '').localeCompare(b.nome_fantasia || ''); }).map(function (e) {
-              return '<option value="' + e.id + '"' + (st.empresa === e.id ? ' selected' : '') + '>' + esc(e.nome_fantasia || e.razao_social) + '</option>'; }).join('') + '</select>' +
-            '<button type="button" class="btn btn-pri gf-baixar" id="gf-pdf" title="Baixar todos (PDF)" aria-label="Baixar todos (PDF)">⬇ <span class="so-pc">Baixar todos (PDF)</span></button></div></div>' +
-        '<div class="gf-kpis" style="--n:' + kpis.length + '">' + kpis.map(function (k) { return '<div class="card gf-k" style="--c:' + k[0] + '"><b>' + esc(String(k[1])) + '</b><span>' + esc(k[2]) + '</span><small>' + esc(k[3]) + '</small></div>'; }).join('') + '</div>' +
-        '<div class="gf-l1">' + cartao('resultado') + cartao('meses') + '</div>' +
-        '<div class="gf-l2' + (admin ? '' : ' gf-l2b') + '">' + cartao('areas') + (admin ? cartao('empresa') : '') +
-          proximasHTML(d) + '</div>';
-      box.querySelectorAll('[data-per]').forEach(function (b) { b.addEventListener('click', function () { st.periodo = b.getAttribute('data-per'); desenhar(); }); });
-      box.querySelectorAll('[data-tipo]').forEach(function (b) { b.addEventListener('click', function () { st.tipo = b.getAttribute('data-tipo'); if (st.tipo === 'escola') st.empresa = ''; desenhar(); }); });
-      box.querySelector('#gf-emp').addEventListener('change', function () { st.empresa = this.value; desenhar(); });
+        '<div class="pn2-top"><div class="pn2-mes"><button type="button" data-mv="-1" aria-label="Mês anterior">‹</button><b>' + mesTit + ' <span class="so-pc">' + m.slice(0, 4) + '</span></b><button type="button" data-mv="1" aria-label="Próximo mês">›</button></div>' +
+          '<select class="entrada pn2-sel" id="gf-emp" aria-label="Empresa">' + opts + '</select>' +
+          '<button type="button" class="btn btn-pri" id="gf-pdf" title="Baixar PDF">' + ui.icone('baixar', 16) + '<span>PDF</span></button></div>' +
+        '<div class="pn2-kp">' + kp.map(function (k) { return '<div class="card pn2-k"><span class="pn2-ki" style="background:' + k[0] + '">' + k[1] + '</span><div><b>' + esc(String(k[2])) + '</b><span>' + esc(k[3]) + '</span>' + (k[4] || '') + '</div></div>'; }).join('') + '</div>' +
+        '<div class="pn2-l1">' +
+          '<section class="card gf-g" style="--c:#ee7330">' + cabG('📊', 'Média por área', 'Nota média de 1 a 5 · ' + nomeMes(m), d.areas.length ? '<button type="button" class="btn btn-p" data-png="areas">⬇</button>' : '') + areasH + '</section>' +
+          '<section class="card gf-g" style="--c:#3FA66B">' + cabG('🎯', 'Resultado', 'Situação dos jovens avaliados', d.res.length ? '<button type="button" class="btn btn-p" data-png="resultado">⬇</button>' : '') + resH + '</section>' +
+          proximasHTML(dOld) + '</div>' +
+        '<div class="pn2-l2">' +
+          '<section class="card gf-g" style="--c:#2f6fd0">' + cabG('🛫', 'Aprovação por processo', mesTit + ' · % de jovens aprovados em cada processo') + anH + '</section>' +
+          '<section class="card gf-g" style="--c:#8b6fd6">' + cabG('📅', mesTit, 'Turmas, agenda e feriados do mês') + calendario(m, d) + '</section></div>' +
+        clH +
+        '<div class="pn2-fab"><button type="button" class="pn2-fb" id="pn2-fb" aria-label="Novo" aria-expanded="false">+</button><div class="pn2-fm oculto" id="pn2-fm"><a href="#/cadastros/turmas">📅 Nova turma</a><a href="#/processos">🏢 Novo Profiling Empresa</a><a href="#/escolas">🎓 Novo Profiling Escola</a></div></div>';
+      box.querySelectorAll('[data-mv]').forEach(function (b) { b.addEventListener('click', function () { st.mes = mesDesloc(st.mes, Number(b.getAttribute('data-mv'))); desenhar(); }); });
+      box.querySelector('#gf-emp').addEventListener('change', function () { st.filtro = this.value; desenhar(); });
+      var fb = box.querySelector('#pn2-fb'), fm = box.querySelector('#pn2-fm');
+      fb.addEventListener('click', function (e) { e.stopPropagation(); var ab = fm.classList.toggle('oculto'); fb.setAttribute('aria-expanded', String(!ab)); });
+      document.addEventListener('click', function () { fm.classList.add('oculto'); fb.setAttribute('aria-expanded', 'false'); }, { once: true });
       box.querySelectorAll('[data-png]').forEach(function (b) {
         b.addEventListener('click', async function () {
           var gr = graficos[b.getAttribute('data-png')], g = gr.f(CLARO);
-          try { var im = await png(g, gr.titulo, gr.sub); window.CF.pdf.baixar(im.blob, window.CF.pdf.nomeArquivo(['Grafico', gr.titulo, hoje()], 'png')); }
+          try { var im = await png(g, gr.titulo, gr.sub); window.CF.pdf.baixar(im.blob, window.CF.pdf.nomeArquivo(['Grafico', gr.titulo, m], 'png')); }
           catch (e) { ui.toast(e.message, 'erro'); }
         });
       });
-      box.querySelector('#gf-pdf').addEventListener('click', function () { baixarTudo(this, d, kpis, rotPer); });
+      box.querySelector('#gf-pdf').addEventListener('click', function () { baixarTudo(this, null, kpisPdf, rotPer); });
     }
 
     async function baixarTudo(botao, d, kpis, rotPer) {
@@ -335,11 +444,11 @@
           PDF.faixa(doc);
           if (kolping) { var k = Math.min(40 / kolping.w, 9 / kolping.h); doc.addImage(kolping.url, 'PNG', x0, 13, kolping.w * k, kolping.h * k); }
           doc.setFont('P', 'normal'); doc.setFontSize(7.6); doc.setTextColor('#6f696a');
-          doc.text('Gráficos · Projeto Gol Jovens Talentos', x1, 18.5, { align: 'right' });
+          doc.text('Painéis · Projeto Gol Jovens Talentos', x1, 18.5, { align: 'right' });
           doc.setDrawColor('#272323'); doc.setLineWidth(0.6); doc.line(x0, 26, x1, 26);
         }
         cab();
-        doc.setFont('P', 'bold'); doc.setFontSize(16); doc.setTextColor('#272323'); doc.text('Gráficos', x0, 36);
+        doc.setFont('P', 'bold'); doc.setFontSize(16); doc.setTextColor('#272323'); doc.text('Painéis', x0, 36);
         doc.setFont('P', 'normal'); doc.setFontSize(9); doc.setTextColor('#6f696a'); doc.text(rotPer + ' · gerado em ' + new Date().toLocaleDateString('pt-BR'), x0, 41.5);
         var y = 47, gap = 3, kw = (x1 - x0 - gap * (kpis.length - 1)) / kpis.length;
         kpis.forEach(function (k, i) {
@@ -362,8 +471,8 @@
           y += hmm + 7;
         }
         var total = doc.getNumberOfPages();
-        for (var pg = 1; pg <= total; pg++) { doc.setPage(pg); PDF.rodape(doc, 'Gráficos', pg, total); }
-        PDF.baixar(doc.output('blob'), PDF.nomeArquivo(['Graficos Projeto Gol Jovens Talentos', hoje()], 'pdf'));
+        for (var pg = 1; pg <= total; pg++) { doc.setPage(pg); PDF.rodape(doc, 'Painéis', pg, total); }
+        PDF.baixar(doc.output('blob'), PDF.nomeArquivo(['Paineis Projeto Gol Jovens Talentos', st.mes], 'pdf'));
       } catch (e) { console.error(e); ui.toast(e && e.message ? e.message : 'Não foi possível gerar o PDF.', 'erro'); }
       botao.disabled = false; botao.innerHTML = tx;
     }

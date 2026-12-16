@@ -274,7 +274,7 @@
       var j = porId(snap.jovens, s.participacao_id) || {}, k = crit[s.criterio_id] || { c: { nome: '?' }, t: { nome: '?' } }, n = snap.notas[s.participacao_id + '|' + s.criterio_id];
       return '<div class="sug card"><div class="sug-tx"><b>' + esc(j.nome || '') + '</b><small>' + esc(k.t.nome + ' · ' + k.c.nome) + '</small>' +
         '<div class="sug-val">' + (n ? fmt(n.valor) : '—') + ' → <b>' + fmt(Number(s.valor)) + '</b></div><p>“' + esc(s.justificativa) + '” <small>· ' + esc((snap.equipe[s.autor_id] || 'avaliador').split(' ')[0]) + '</small></p></div>' +
-        (decidir ? '<div class="sug-bt"><button type="button" class="btn btn-p" data-neg="' + s.id + '">Negar</button><button type="button" class="btn btn-pri btn-p" data-apr="' + s.id + '">Aprovar</button></div>'
+        (decidir ? '<div class="sug-bt"><button type="button" class="btn btn-p" data-neg="' + s.id + '">Negar</button><button type="button" class="btn btn-ok btn-p" data-apr="' + s.id + '">Aprovar</button></div>'
           : '<span>' + ui.pill(s.situacao === 'pendente' ? 'Aguardando' : (s.situacao === 'aprovada' ? 'Aprovada' : 'Negada'), s.situacao === 'aprovada' ? 'sim' : (s.situacao === 'negada' ? 'nao' : 'neu')) + '</span>') + '</div>';
     }
     area.innerHTML = '<a class="voltar" href="#/avaliar/' + snap.turma.id + '/notas">← Lançar notas</a><header class="cabecalho"><div><h1>Sugestões</h1><p>Sugestões de outros avaliadores para jovens dos seus grupos</p></div></header>' +

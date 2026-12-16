@@ -564,7 +564,7 @@
           (pd ? '<div class="tb-ft tb3-ft"><button type="button" class="e3-rej" data-prej="' + x.codigo + '">Rejeitar</button><button type="button" data-ped="' + x.codigo + '">Ver pedido</button><button type="button" class="e3-lib" data-ped="' + x.codigo + '">' + (x.alvo_tablet ? 'Liberar como TABLET ' + esc(alvo) : 'Liberar') + '</button></div>' : '') + '</article>';
       }
       var semEtq = pend.filter(function (x) { return !x.alvo_tablet; });
-      b.innerHTML = '<div class="e3-topo"><h2>Pedidos de liberação ' + (pend.length ? '<span class="pill" style="background:#fff4dc;color:#8a6200">' + pend.length + ' pendente' + (pend.length > 1 ? 's' : '') + '</span>' : '') + '</h2>' +
+      b.innerHTML = '<div class="e3-topo"><h2>Pedidos de liberação ' + (pend.length ? '<span class="pill pill-al">' + pend.length + ' pendente' + (pend.length > 1 ? 's' : '') + '</span>' : '') + '</h2>' +
         (semEtq.length ? '<button type="button" class="btn btn-perigo" id="tb-rej-todos">Rejeitar todos sem etiqueta (' + semEtq.length + ')</button>' : '') + '</div>' +
         '<p class="dica" style="margin:0 0 8px">Pelo QR da etiqueta, o pedido já vem com o número do tablet. Pedidos sem etiqueta criariam um tablet novo: prefira rejeitar e ler a etiqueta no aparelho. Pedido sem decisão por mais de 24 horas vence sozinho.</p>' +
         (ps.length ? (pend.length ? '<div class="e3-sec">AGUARDANDO DECISÃO</div><div class="tb-gr2">' + pend.map(card).join('') + '</div>' : '<p class="dica vz">Nenhum pedido aguardando.</p>') +
@@ -604,8 +604,8 @@
           '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="pd-novo"> É um tablet novo (fora da lista)</label>' +
           '<div id="pd-novo-c" hidden><label class="campo" style="margin-top:12px"><span>Nome do tablet</span><input class="entrada" id="pd-nome" value="' + esc(prox) + '"></label><label class="campo"><span>Etiqueta</span><input class="entrada" id="pd-et" value="' + esc(prox.replace(/\D/g, '')) + '"></label>' + camposId(null) + '</div>') +
           '<p class="dica">Fica registrado: quem decidiu, quando, aparelho e navegador.</p>',
-        botoes: [{ texto: 'Rejeitar', aoClicar: async function () { try { var r = await sb.rpc('tablet_pedido_decidir', { p_codigo: p.codigo, p_liberar: false }); if (r.error) throw r.error; ui.toast('Pedido rejeitado.', 'ok'); carregar(); pedidos(); historico(); if (window.CF.avisoPedidos) window.CF.avisoPedidos(); return true; } catch (e) { ui.toast(api.traduzErro(e), 'erro'); return false; } } },
-          { texto: 'Liberar tablet', principal: true, aoClicar: async function (f) {
+        botoes: [{ texto: 'Rejeitar', tipo: 'perigo', aoClicar: async function () { try { var r = await sb.rpc('tablet_pedido_decidir', { p_codigo: p.codigo, p_liberar: false }); if (r.error) throw r.error; ui.toast('Pedido rejeitado.', 'ok'); carregar(); pedidos(); historico(); if (window.CF.avisoPedidos) window.CF.avisoPedidos(); return true; } catch (e) { ui.toast(api.traduzErro(e), 'erro'); return false; } } },
+          { texto: 'Liberar tablet', principal: true, tipo: 'ok', aoClicar: async function (f) {
             try {
               var selA = f.querySelector('#pd-alvo'), novo = f.querySelector('#pd-novo'), pAlvo = null;
               if (!alvo) { if (novo && novo.checked) pAlvo = null; else { pAlvo = selA && selA.value; if (!pAlvo) { ui.toast('Escolha qual tablet é este aparelho (ou marque "É um tablet novo").', 'erro'); return false; } } }

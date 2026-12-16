@@ -322,7 +322,7 @@
               '<option value="avaliador">Avaliador</option><option value="admin">Administrador</option>' + (empresasLista.length ? '<option value="empresa">Empresa</option>' : '') + '</select>' +
               '<select class="entrada sel-p oculto" id="emp-' + p.id + '" aria-label="Empresa"><option value="">Escolha a empresa…</option>' +
                 empresasLista.filter(function (e) { return e.ativa; }).map(function (e) { return '<option value="' + e.id + '">' + esc(e.nome_fantasia) + '</option>'; }).join('') + '</select>' +
-              '<button type="button" class="btn btn-p" data-recusar>Recusar</button><button type="button" class="btn btn-pri btn-p" data-aprovar>Aprovar</button></div></div>';
+              '<button type="button" class="btn btn-p btn-perigo" data-recusar>Recusar</button><button type="button" class="btn btn-ok btn-p" data-aprovar>Aprovar</button></div></div>';
         }).join('') + '</section>';
       bp.querySelectorAll('.pendente').forEach(function (linha) {
         var id = linha.getAttribute('data-id');

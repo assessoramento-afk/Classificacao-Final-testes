@@ -46,6 +46,7 @@
   window.CF.avisoPedidos = avisoPedidos;
   function montarShell() {
     var p = estado.perfil;
+    if (window.CF.tema.usarPessoa) window.CF.tema.usarPessoa(p.id);
     var menu = (MENUS[p.perfil] || []).filter(function (m) { return m[0] !== 'agenda' || (window.CF_CONFIG || {}).agendaAtiva; });
     raiz.innerHTML =
       '<div class="shell">' +
@@ -62,14 +63,10 @@
             '<div class="topo-esq"><button type="button" class="btn-menu" id="b-menu" aria-label="Abrir menu" aria-expanded="false">' + ui.icone('menu', 20) + '</button>' +
             '<span class="topo-titulo" id="topo-titulo"></span></div>' +
             '<div class="topo-dir">' +
-              '<div class="flutuante"><button type="button" class="btn-tema" id="b-tema" aria-haspopup="true" aria-expanded="false"></button>' +
-                '<div class="menu-flutuante card oculto" id="m-tema" role="menu">' +
-                  ['auto', 'escuro', 'claro'].map(function (k) { return '<button type="button" role="menuitemradio" data-opcao-tema="' + k + '">' + ui.icone(k === 'auto' ? 'auto' : (k === 'escuro' ? 'lua' : 'sol'), 16) + window.CF.tema.NOMES[k] + '</button>'; }).join('') +
-                '</div></div>' +
               '<span id="conexao"></span>' +
               '<div class="flutuante"><button type="button" class="usuario-btn" id="b-usuario" aria-haspopup="true" aria-expanded="false">' +
                 '<span class="avatar" id="u-avatar"></span><span class="usuario-txt"><b id="u-nome"></b><small>' + esc(NOMES_PERFIL[p.perfil] || '') + '</small></span></button>' +
-                '<div class="menu-flutuante card oculto" id="m-usuario" role="menu"><a href="#/conta">Minha conta</a><button type="button" id="b-sair">Sair</button></div>' +
+                '<div class="menu-flutuante card oculto" id="m-usuario" role="menu"><a href="#/conta">Minha conta</a><button type="button" id="b-tema2"></button><button type="button" id="b-sair">Sair</button></div>' +
               '</div></div>' +
           '</header>' +
           '<div id="faixa-manut" class="faixa-manut oculto" role="status"></div>' +
@@ -104,10 +101,7 @@
     lateral.addEventListener('click', function (e) { if (e.target.closest('a')) fecharMenu(); });
 
     ligarMenu(raiz.querySelector('#b-usuario'), raiz.querySelector('#m-usuario'));
-    ligarMenu(raiz.querySelector('#b-tema'), raiz.querySelector('#m-tema'));
-    raiz.querySelectorAll('#m-tema [data-opcao-tema]').forEach(function (b) {
-      b.addEventListener('click', function () { window.CF.tema.definir(b.getAttribute('data-opcao-tema')); });
-    });
+    raiz.querySelector('#b-tema2').addEventListener('click', function () { window.CF.tema.trocar(); });
     atualizarBotaoTema();
     raiz.querySelector('#b-sair').addEventListener('click', sair);
 
@@ -141,12 +135,10 @@
   }
   document.addEventListener('click', fecharMenus);
 
-  function atualizarBotaoTema() {
-    var b = document.getElementById('b-tema'); if (!b) return;
-    var e = window.CF.tema.escolha();
-    b.innerHTML = ui.icone(e === 'auto' ? 'auto' : (e === 'escuro' ? 'lua' : 'sol'), 15) + '<span>' + esc(window.CF.tema.NOMES[e]) + '</span>';
-    b.setAttribute('aria-label', 'Tema: ' + window.CF.tema.NOMES[e]);
-    document.querySelectorAll('#m-tema [data-opcao-tema]').forEach(function (x) { x.setAttribute('aria-checked', String(x.getAttribute('data-opcao-tema') === e)); });
+  function atualizarBotaoTema() {   // 4.31.17: ☀️/🌙 no menu do nome · mostra para qual modo vai trocar
+    var b = document.getElementById('b-tema2'); if (!b) return;
+    var claro = window.CF.tema.escolha() === 'claro';
+    b.innerHTML = '<span aria-hidden="true">' + (claro ? '🌙' : '☀️') + '</span> ' + (claro ? 'Modo escuro' : 'Modo claro');
   }
   document.addEventListener('cf-tema', function () { atualizarBotaoTema(); });
 

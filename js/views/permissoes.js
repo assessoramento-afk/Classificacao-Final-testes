@@ -167,10 +167,10 @@
         (pend.length ? '<section class="card pm-aguarda"><b>' + pend.length + ' pessoa' + (pend.length === 1 ? '' : 's') + ' aguardando liberação</b>' + pend.map(function (p) {
           var eq = equipeEmail(p.email);
           return '<div class="pm-pend"><div><b>' + esc(p.nome) + '</b><small>' + esc(p.email) + ' · ' + (eq ? 'e-mail da Kolping (equipe)' : 'e-mail de fora (empresa)') + ' · pediu acesso em ' + dataBR(p.criado_em) + '</small></div>' +
-            '<div class="pm-pend-b"><button type="button" class="btn btn-p" data-recusar="' + p.id + '">Recusar</button>' +
-            (eq ? '<button type="button" class="btn btn-pri btn-p" data-lib-eq="' + p.id + '">Liberar na equipe</button>'
+            '<div class="pm-pend-b"><button type="button" class="btn btn-p btn-perigo" data-recusar="' + p.id + '">Recusar</button>' +
+            (eq ? '<button type="button" class="btn btn-ok btn-p" data-lib-eq="' + p.id + '">Liberar na equipe</button>'
                 : '<select class="entrada" data-emp-sel="' + p.id + '" aria-label="Empresa"><option value="">Escolha a empresa…</option>' + base.empresas.filter(function (e) { return e.ativa !== false; }).map(function (e) { return '<option value="' + e.id + '">' + esc(e.nome_fantasia || e.razao_social) + '</option>'; }).join('') + '</select>' +
-                  '<button type="button" class="btn btn-pri btn-p" data-lib-emp="' + p.id + '">Liberar como empresa</button>') + '</div></div>';
+                  '<button type="button" class="btn btn-ok btn-p" data-lib-emp="' + p.id + '">Liberar como empresa</button>') + '</div></div>';
         }).join('') + '</section>' : '') +
         '<div class="pt-filtros">' + [''].concat(secoes).map(function (s) { return '<button type="button" class="pt-chip' + (st.secao === s && !st.sensiveis ? ' on' : '') + '" data-sec="' + esc(s) + '">' + (s || 'Todas as seções') + '</button>'; }).join('') +
           '<button type="button" class="pt-chip' + (st.sensiveis ? ' on' : '') + '" id="pm-sens">⚠ Só sensíveis</button>' +

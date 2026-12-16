@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  var VERSAO_APP = '1.15.3';
+  var VERSAO_APP = '1.16.0';
   var SB = { url: 'https://nctyfeoifbuloihidabg.supabase.co', chave: 'sb_publishable_PPZ9u2KDQa9UjnWjVBa8fA_oexm1iHh' };
   var app = document.getElementById('app'), M = window.CF.testesMotor, esc = window.CF.ui.esc;
   var LOGO = 'img/gol_dark.png';
@@ -347,7 +347,7 @@
       setTimeout(function () {
         var j = ((E.pacote && E.pacote.jovens) || []).filter(function (x) { return normCod(x.codigo) === cod; })[0];
         if (!j) { ui.erro(); aviso('Código não encontrado. Confira o crachá ou chame o avaliador.', 'erro'); return; }
-        ui.ok(); E.jovem = j; setTimeout(function () { (precisaConferir(j) ? telaConferir : telaTestes)(); }, 900);
+        ui.ok(); E.jovem = j; setTimeout(function () { telaEVoce(j); }, 900);
       }, 900);
     } });
     app.innerHTML = topo('Projeto Gol Testes', (tb.nome || 'Tablet') + (tb.etiqueta && (tb.nome || '').indexOf(tb.etiqueta) < 0 ? ' · ' + tb.etiqueta : '')) +
@@ -368,6 +368,26 @@
       } catch (e) { aviso('Não foi possível abrir a câmera.', 'erro'); }
     });
   }
+
+  // 2a) 1.16.0 · "É você?": confirma o jovem antes da lista de testes (o cofre continua igual)
+  function iniciais(n) { var p = String(n || '').trim().split(/\s+/); return ((p[0] || '').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase(); }
+  function avatar(j, cls) { return j.foto ? '<span class="' + cls + '"><img src="' + esc(j.foto) + '" alt=""></span>' : '<span class="' + cls + '">' + esc(iniciais(j.nome)) + '</span>'; }
+  function turmaDo(j) { return ((E.pacote && E.pacote.turmas) || []).filter(function (t) { return t.id === j.turma_id; })[0] || {}; }
+  function codFmt(c) { c = normCod(c); return c.length === 6 ? c.slice(0, 4) + '-' + c.slice(4) : c; }
+  function telaEVoce(j) {
+    var tu = turmaDo(j), c = codFmt(j.codigo);
+    app.innerHTML = topo('Projeto Gol Testes') + '<div class="ev"><h1>É você?</h1><p class="sub">Confira antes de começar os testes.</p>' +
+      '<div class="ev-c">' + avatar(j, 'ev-av') + '<div><b>' + esc(j.nome) + '</b><small>Crachá ' + esc(c) + (tu.nome ? ' · ' + esc(tu.nome) : '') + '</small></div></div>' +
+      '<div class="ev-cofre"><div class="ev-k"><img src="' + LOGO + '" alt=""><div><small>CÓDIGO ACEITO</small><b>Cofre liberado ✓</b></div></div><div class="ev-d">' +
+        c.split('').map(function (x) { return x === '-' ? '<i class="tr">–</i>' : '<i' + (/\d/.test(x) ? ' class="n"' : '') + '>' + esc(x) + '</i>'; }).join('') + '</div></div>' +
+      '<div class="ev-b"><button type="button" class="bsec" id="ev-nao">Não sou eu</button><button type="button" class="bok" id="ev-sim">Sim, começar ›</button></div></div>';
+    atualizarStatus();
+    document.getElementById('ev-nao').addEventListener('click', function () { aviso('Digite o código do seu crachá de novo. Se não der certo, chame o avaliador.'); telaEntrada(); });
+    document.getElementById('ev-sim').addEventListener('click', function () { (precisaConferir(j) ? telaConferir : telaTestes)(); });
+  }
+  var IC_T = [[/log[ií]stic|embarque/i, '🚚'], [/financ/i, '💰'], [/c[óo]digo/i, '🔢'], [/prioriz/i, '📋'], [/portugu/i, '📝'], [/racioc/i, '🧩'], [/conhecimento/i, '🌎'], [/reten/i, '🧠'], [/organiza/i, '📦'], [/recebimento/i, '📥'], [/administr|adm\b/i, '🗂'], [/confer/i, '✅'], [/cart/i, '💳']];
+  function iconeTeste(t) { var n = (t && t.nome) || ''; for (var i = 0; i < IC_T.length; i++) if (IC_T[i][0].test(n)) return IC_T[i][1]; return '📝'; }
+  function areaTeste(t) { var est = (t && t.estrutura) || {}; return t.area_nome || t.area || est.area || ''; }
 
   // 2b) Conferência no 1º acesso (Q2): o jovem só confere nome, empresa e turma; não edita nada
   // Filas do tablet (fotos, pedidos de correção, eventos): ficam no armazenamento seguro do app (o mesmo dos resultados),
@@ -416,15 +436,37 @@
     var outros = {};
     if (!E.demo && E.chave && online()) { try { ((await rpc('tablet_rascunhos_do_jovem', { p_chave: E.chave, p_participacao: j.participacao_id })) || []).forEach(function (r) { outros[r.teste_id] = r; }); } catch (e) {} }
     avisarEstado({ fase: 'lista', participacao_id: j.participacao_id, total: ts.length, feitos: ts.filter(function (t) { return f && (f[t.id] || (Array.isArray(f) && f.indexOf(t.id) >= 0)); }).length });
-    app.innerHTML = topo('Projeto Gol Testes', j.nome + ' · ' + (tu.nome || ''), '<button type="button" class="bsec" id="sair" style="padding:7px 14px">Sair</button>') +
-      '<div class="miolo"><div class="lista"><h1>' + saudacao() + ', ' + esc(primeiroNome(j.nome)) + '!</h1><p class="sub">Escolha o teste que o avaliador indicar.</p><div class="tsts">' +
-      (ts.length ? ts.map(function (t, i) {
-        var est = t.estrutura || {}, ft = f[t.id], trava = etapa != null && i >= etapa && !ft;
-        if (trava) return '<div class="tst trava-et" style="--c:#c9c0bb"><b>' + esc(t.nome) + '</b><small>⏱ ' + (est.tempo_min || '?') + ' minutos</small><span class="ja" style="color:#8a7f7a">🔒 aguardando liberação do avaliador</span></div>';
-        return '<div class="tst' + (ft ? ' feito' : '') + '" style="--c:' + (ft ? '#3FA66B' : '#ee7330') + '"><b>' + esc(t.nome) + '</b><small>⏱ ' + (est.tempo_min || '?') + ' minutos' + (est.orientacao === 'paisagem' ? ' · tela deitada' : '') + '</small>' +
-          (!ft && outros[t.id] ? '<small class="em-outro">📱 em andamento no ' + esc(outros[t.id].tablet) + ' · faltam ' + mmss(Math.max(0, Math.round((new Date(outros[t.id].fim_previsto) - Date.now()) / 1000))) + (outros[t.id].total ? ' · ' + (outros[t.id].feitas || 0) + ' de ' + outros[t.id].total : '') + '</small><button type="button" class="bpri" data-troca="' + t.id + '">Continuar aqui (avaliador)</button>' :
-          ft ? '<small>' + (ft.fim ? 'feito às ' + hora(ft.fim) : 'feito') + (ft.tablet ? ' · ' + esc(ft.tablet) : '') + '</small><span class="ja">✓ JÁ PREENCHIDO</span><button type="button" class="bsec bref" data-ref="' + t.id + '">🔒 Liberar refazer</button>' : '<button type="button" class="bpri" data-t="' + t.id + '">Abrir</button>') + '</div>';
-      }).join('') : '<div class="bx">Nenhum teste no tablet para esta turma. Chame o avaliador.</div>') + '</div></div></div>';
+    // 1.16.0 · "Meus testes" em grupos: para fazer agora · aguardando o avaliador · já feitos
+    var nFeitos = 0, gFazer = [], gTrava = [], gFeito = [];
+    ts.forEach(function (t, i) {
+      var ft = f[t.id], trava = etapa != null && i >= etapa && !ft;
+      if (ft) { nFeitos++; gFeito.push([t, ft]); } else if (trava) gTrava.push(t); else gFazer.push(t);
+    });
+    function info(t) { var est = t.estrutura || {}, ar = areaTeste(t); return (est.tempo_min || '?') + ' min' + (ar ? ' · ' + esc(ar) : '') + (est.orientacao === 'paisagem' ? ' · tela deitada' : ''); }
+    var cFazer = gFazer.map(function (t) {
+      var o = outros[t.id];
+      return '<div class="mt-c" style="--c:#ee7330"><span class="mt-ic">' + iconeTeste(t) + '</span><div class="mt-t"><b>' + esc(t.nome) + '</b><small>' + info(t) + '</small>' +
+        (o ? '<small class="em-outro">📱 em andamento no ' + esc(o.tablet) + ' · faltam ' + mmss(Math.max(0, Math.round((new Date(o.fim_previsto) - Date.now()) / 1000))) + (o.total ? ' · ' + (o.feitas || 0) + ' de ' + o.total : '') + '</small>' : '') + '</div>' +
+        (o ? '<button type="button" class="bpri mt-b" data-troca="' + t.id + '">Continuar aqui</button>' : '<button type="button" class="bpri mt-b" data-t="' + t.id + '">Começar ›</button>') + '</div>';
+    }).join('');
+    var cTrava = gTrava.map(function (t) { return '<div class="mt-c trava" style="--c:#b9afab"><span class="mt-ic">' + iconeTeste(t) + '</span><div class="mt-t"><b>' + esc(t.nome) + '</b><small>' + info(t) + ' · próxima etapa</small></div><span class="mt-p cz">🔒 bloqueado</span></div>'; }).join('');
+    var cFeito = gFeito.map(function (x) {
+      var t = x[0], ft = x[1];
+      return '<div class="mt-c feito" style="--c:#3FA66B"><span class="mt-ic ok">✓</span><div class="mt-t"><b>' + esc(t.nome) + '</b><small>' + (ft.fim ? 'feito às ' + hora(ft.fim) : 'feito') + (ft.tablet ? ' · ' + esc(ft.tablet) : '') + '</small></div>' +
+        '<div class="mt-fd"><span class="mt-p ok">✓ feito</span><button type="button" class="mt-ref" data-ref="' + t.id + '">🔒 Liberar refazer</button></div></div>';
+    }).join('');
+    var pct = ts.length ? Math.round(nFeitos / ts.length * 100) : 0;
+    app.innerHTML = topo('Projeto Gol Testes') +
+      '<div class="miolo"><div class="lista mt">' +
+        '<div class="mt-hero">' + avatar(j, 'mt-av') + '<div class="mt-hi"><b>' + saudacao() + ', ' + esc(primeiroNome(j.nome)) + '!</b><small>' + esc(codFmt(j.codigo)) + (tu.nome ? ' · ' + esc(tu.nome) : '') + '</small></div>' +
+          '<div class="mt-n"><b>' + nFeitos + '/' + ts.length + '</b><small>feitos</small></div></div>' +
+        '<div class="mt-pb"><i style="width:' + pct + '%"></i></div>' +
+        (!ts.length ? '<div class="bx">Nenhum teste no tablet para esta turma. Chame o avaliador.</div>' : '') +
+        (cFazer ? '<h2 class="mt-h">PARA FAZER AGORA</h2>' + cFazer : (ts.length && !cTrava ? '<div class="mt-fim">🎉 Você terminou todos os testes deste tablet. Avise o avaliador.</div>' : '')) +
+        (cTrava ? '<h2 class="mt-h">AGUARDANDO O AVALIADOR LIBERAR</h2>' + cTrava : '') +
+        (cFeito ? '<h2 class="mt-h">JÁ FEITOS</h2>' + cFeito : '') +
+        '<button type="button" class="bsec mt-sair" id="sair">← Não sou eu / Sair</button>' +
+      '</div></div>';
     atualizarStatus();
     document.getElementById('sair').addEventListener('click', telaEntrada);
     app.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { telaExplicacao(ts.filter(function (x) { return x.id === b.getAttribute('data-t'); })[0]); }); });
@@ -459,12 +501,15 @@
   function telaExplicacao(t) {
     var est = t.estrutura || {}, exp = est.explicacao || {};
     var passos = exp.passos && exp.passos.length ? exp.passos : [['Leia as instruções', est.instrucoes || 'Leia com atenção antes de começar.'], ['Responda', 'Toque nas respostas. Você pode voltar e mudar enquanto houver tempo.'], ['Finalize', 'Quando terminar, toque em "Finalizar teste". Se o tempo acabar, o teste termina sozinho.']];
-    app.innerHTML = topo(t.nome, E.jovem.nome) + '<div class="miolo"><div class="saud"><span class="oi">👋</span><div><h1>' + saudacao() + ', ' + esc(primeiroNome(E.jovem.nome)) + '!</h1><p>Você vai fazer o teste <b>' + esc(t.nome) + '</b>. Leia as orientações com calma e toque em <b>Iniciar teste</b> quando for autorizado pela equipe Kolping. Boa sorte!</p></div></div><div class="exp"><div class="bx"><h3>📘 Como fazer este teste</h3>' +
-      passos.map(function (p, i) { return '<div class="passo"><b>' + (i + 1) + '</b><div><strong>' + esc(p[0]) + '</strong><p style="margin:4px 0 0">' + esc(p[1]) + '</p></div></div>'; }).join('') +
-      '<div class="info"><span>⏱ ' + (est.tempo_min || '?') + ' minutos</span>' + (paisagem(est) ? '<span>🔄 tela deitada</span>' : '') + '</div></div>' +
-      '<div>' + (exp.exemplo ? '<div class="bx" style="background:linear-gradient(160deg,#231f1f,#3a2a20);color:#f4f1ef"><h3>Exemplo</h3><p>' + esc(exp.exemplo) + '</p></div>' : '') +
-      (est.instrucoes ? '<div class="bx" style="margin-top:12px"><h3>Instruções</h3><p>' + esc(est.instrucoes) + '</p></div>' : '') + '</div></div>' +
-      '<div class="ini"><button type="button" class="bsec" id="volt" style="margin-right:10px">Voltar</button><button type="button" class="bpri" id="ini">Iniciar teste</button></div></div>';
+    // 1.16.0 · "Antes de começar o teste": cabeçalho escuro, números do teste, passos e aviso
+    var ar = areaTeste(t);
+    app.innerHTML = topo('Projeto Gol Testes', E.jovem.nome + ' · ' + codFmt(E.jovem.codigo)) + '<div class="miolo"><div class="ac">' +
+      '<div class="ac-cab"><small>TESTE' + (ar ? ' · ' + esc(String(ar).toUpperCase()) : '') + '</small><b>' + esc(t.nome) + '</b></div>' +
+      '<div class="ac-n"><div><b>' + (est.tempo_min || '?') + ' min</b><small>tempo</small></div><div><b>' + (paisagem(est) ? '🔄 deitada' : '📱 em pé') + '</b><small>tela</small></div><div><b>1 vez</b><small>só pode fazer</small></div></div>' +
+      '<div class="ac-g"><div class="bx"><h3>📘 Como fazer este teste</h3>' + passos.map(function (p, i) { return '<div class="passo"><b>' + (i + 1) + '</b><div><strong>' + esc(p[0]) + '</strong><p style="margin:4px 0 0">' + esc(p[1]) + '</p></div></div>'; }).join('') + '</div>' +
+        ((exp.exemplo || est.instrucoes) ? '<div>' + (exp.exemplo ? '<div class="bx ac-ex"><h3>Exemplo</h3><p>' + esc(exp.exemplo) + '</p></div>' : '') + (est.instrucoes ? '<div class="bx" style="margin-top:12px"><h3>Instruções</h3><p>' + esc(est.instrucoes) + '</p></div>' : '') + '</div>' : '') + '</div>' +
+      '<div class="ac-av">⚠ Não saia do app durante o teste. As saídas ficam registradas para a coordenação.</div>' +
+      '<div class="ini ac-ini"><button type="button" class="bok ac-go" id="ini">▶ Iniciar teste</button><button type="button" class="bsec" id="volt">← Voltar aos meus testes</button></div></div></div>';
     atualizarStatus();
     document.getElementById('volt').addEventListener('click', telaTestes);
     document.getElementById('ini').addEventListener('click', function () {

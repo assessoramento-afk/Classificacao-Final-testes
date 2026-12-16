@@ -115,7 +115,7 @@
             var ars = areas.filter(function (a) { return (j.areas || {})[a] != null; });
             return ui.card({ cor: COR[j.situacao], lead: '<span class="cv-pos' + (j.posicao === 1 ? ' ouro' : '') + '"><small>POS.</small>' + (j.posicao ? j.posicao + 'º' : '—') + '</span>',
               kicker: esc(j.turma), titulo: esc(j.nome), sub: esc(j.codigo), selo: ['NOTA FINAL', notaHTML(j, js), 'nota'],
-              pills: '<span class="tb3-pill">● ' + textoSituacao(j.situacao, j.genero) + '</span>' + (j.empate ? ' <span class="empate">empate</span>' : '') + (j.situacao === 'incompleto' ? ' <small class="dica">' + j.lancadas + ' de ' + j.total + ' notas</small>' : ''),
+              pills: '<span class="tb3-pill">● ' + textoSituacao(j.situacao, j.genero) + '</span>' + (j.nota != null && j.situacao !== 'desistencia' ? ui.bolinhas(j.nota) : '') + (j.empate ? ' <span class="empate">empate</span>' : '') + (j.situacao === 'incompleto' ? ' <small class="dica">' + j.lancadas + ' de ' + j.total + ' notas</small>' : ''),
               extra: (mot ? '<div class="e3-av al">' + esc(mot + det) + (j.motivo_por ? ' · por ' + esc(j.motivo_por.split(' ')[0]) : '') + '</div>' : '') +
                 (ars.length ? '<div class="cv-bars">' + ars.map(function (a) { var v = j.areas[a]; return '<div class="cv-br"><span>' + esc(a) + '</span><i style="--w:' + Math.round(v * 20) + '%"></i><b>' + n2(v) + '</b></div>'; }).join('') + '</div>' : ''),
               corpo: ars.length ? [['lista', 'ÁREAS', ars.map(function (a) { return esc(a.slice(0, 3)) + ' <b>' + n2(j.areas[a]) + '</b>'; }).join(' · '), 'cv-solista']] : [],
@@ -276,7 +276,7 @@
           : '<div class="aviso aviso-info">' + ui.icone('alerta', 18) + '<span>Ao <b>liberar</b>, a empresa passa a ver a classificação final, as fichas, as notas e o gráfico de radar. Os dados ficam travados; só o administrador pode reabrir, com motivo registrado.</span></div>') +
         (admin ? '<div class="bloco-botoes">' +
           (p.situacao === 'andamento' ? '<button type="button" class="btn btn-pri" id="rv-env"' + (podeEnviar ? '' : ' disabled') + '>Enviar para revisão</button>' : '') +
-          (p.situacao === 'revisao' && window.CF.perm.pode('processos_liberar') ? '<button type="button" class="btn btn-pri" id="rv-lib" disabled>Liberar para a empresa</button>' : '') +
+          (p.situacao === 'revisao' && window.CF.perm.pode('processos_liberar') ? '<button type="button" class="btn btn-ok" id="rv-lib" disabled>Liberar para a empresa</button>' : '') +
           ((p.situacao === 'revisao' || p.situacao === 'liberado') && window.CF.perm.pode('processos_reabrir') ? '<button type="button" class="btn" id="rv-reab">' + (p.situacao === 'liberado' ? 'Reabrir para corrigir' : 'Voltar para em andamento') + '</button>' : '') + '</div>' : '');
       if (p.situacao === 'revisao' && !podeLiberar) {   // explica por que o botão está desligado
         var bb = area.querySelector('.bloco-botoes'); if (bb) bb.insertAdjacentHTML('beforebegin', '<p class="dica" style="margin:0">Para liberar, resolva os itens com ⚠️ acima e marque "Ranking conferido pela coordenação".</p>');

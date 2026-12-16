@@ -47,7 +47,8 @@
     papel: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 12h5M9.5 16h5"/>',
     globo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
     disquete: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
-    pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'
+    pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    baixar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'
 };
   function icone(nome, tam, cor) {
     return '<svg width="' + (tam || 18) + '" height="' + (tam || 18) + '" viewBox="0 0 24 24" fill="none" stroke="' + (cor || 'currentColor') +
@@ -99,7 +100,7 @@
     (opcoes.botoes || [{ texto: 'Fechar', acao: 'fechar' }]).forEach(function (b) {
       var bt = document.createElement('button');
       bt.type = 'button';
-      bt.className = 'btn' + (b.principal ? ' btn-pri' : '');
+      bt.className = 'btn' + (b.tipo ? ' btn-' + b.tipo : (b.principal ? ' btn-pri' : ''));   // 4.31.17: tipo ok (verde) · perigo (vermelho) · alerta (amarelo)
       bt.textContent = b.texto;
       bt.addEventListener('click', function () {
         if (b.acao === 'fechar') { fechar(false); return; }
@@ -282,9 +283,14 @@
       (o.pills ? '<div class="tb3-st cv-st">' + o.pills + '</div>' : '') + (o.extra || '') +
       (corpo ? '<div class="tb3-cor"><ul>' + corpo + '</ul></div>' : '') + (o.acoes ? '<div class="tb-ft tb3-ft cv-ac">' + o.acoes + '</div>' : '') + '</article>';
   }
+  // 4.31.17 · nota de 1 a 5 em bolinhas (o número continua ao lado)
+  function bolinhas(v) {
+    var k = v == null ? 0 : Math.max(0, Math.min(5, Math.round(Number(v))));
+    return '<span class="bol" aria-label="Nota ' + (v == null ? '—' : Number(v).toFixed(1).replace('.', ',')) + ' de 5">' + [1, 2, 3, 4, 5].map(function (i) { return '<i' + (i <= k ? ' class="on"' : '') + '></i>'; }).join('') + '</span>';
+  }
   function grade(cards) { return '<div class="tb-gr2 cv-grade">' + cards.join('') + '</div>'; }
   function avatarIni(nome, cor) { return '<span class="cv-av"' + (cor ? ' style="border-color:' + cor + '"' : '') + '>' + esc(iniciais(nome || '?')) + '</span>'; }
 
-  window.CF.ui = { visao: visao, seletorVisao: seletorVisao, card: card, grade: grade, avatarIni: avatarIni, maiusculas: maiusculas, titulo: titulo, pill: pill, normalizar: normalizar, soNumeros: soNumeros, formatarCNPJ: formatarCNPJ, cnpjValido: cnpjValido,
+  window.CF.ui = { bolinhas: bolinhas, visao: visao, seletorVisao: seletorVisao, card: card, grade: grade, avatarIni: avatarIni, maiusculas: maiusculas, titulo: titulo, pill: pill, normalizar: normalizar, soNumeros: soNumeros, formatarCNPJ: formatarCNPJ, cnpjValido: cnpjValido,
     formatarTelefone: formatarTelefone, executar: executar, logo: logo, esc: esc, icone: icone, toast: toast, janela: janela, confirmar: confirmar, ligarVerSenha: ligarVerSenha, campoSenha: campoSenha, iniciais: iniciais };
 })();

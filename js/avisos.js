@@ -53,7 +53,7 @@
     c.setAttribute('role', 'alert');
     c.innerHTML = '<div class="ac-tit">' + ui.icone('pessoa', 16) + 'Novo cadastro aguardando aprovação</div>' +
       '<div class="ac-pessoa"><span class="avatar">' + esc(ui.iniciais(p.nome || p.email)) + '</span><div><b>' + esc(p.nome || '(sem nome)') + '</b><small>' + esc(p.email) + ' · ' + esc(quando(p.criado_em)) + '</small></div></div>' +
-      '<div class="ac-botoes"><button type="button" class="btn btn-p" data-a="depois">Depois</button><button type="button" class="btn btn-p" data-a="ver">Ver cadastro</button><button type="button" class="btn btn-pri btn-p" data-a="aprovar">Aprovar</button></div>';
+      '<div class="ac-botoes"><button type="button" class="btn btn-p" data-a="depois">Depois</button><button type="button" class="btn btn-p" data-a="ver">Ver cadastro</button><button type="button" class="btn btn-ok btn-p" data-a="aprovar">Aprovar</button></div>';
     c.querySelector('[data-a=depois]').addEventListener('click', function () { dispensar(p.id); c.remove(); });
     c.querySelector('[data-a=ver]').addEventListener('click', function () { dispensar(p.id); c.remove(); window.location.hash = '#/config/avaliadores'; });
     c.querySelector('[data-a=aprovar]').addEventListener('click', function () { aprovar(p, c); });

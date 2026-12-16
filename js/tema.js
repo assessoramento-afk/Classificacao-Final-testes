@@ -1,37 +1,50 @@
 /* =====================================================================
    Classificação Final · tema.js
-   Tema escuro, claro ou automático (segue o aparelho).
-   A escolha fica guardada neste aparelho.
+   Tema escuro (padrão) ou claro, escolhido por pessoa no menu do nome.
    ===================================================================== */
 (function () {
   'use strict';
-  var CHAVE = 'cf_tema';
-  var midia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
-  var NOMES = { auto: 'Automático', escuro: 'Escuro', claro: 'Claro' };
+  var CHAVE = 'cf_tema2', pessoa = '';
+  var midia = null;
+  var NOMES = { escuro: 'Modo escuro', claro: 'Modo claro' };
 
-  // 4.26: o sistema é sempre claro (decisão da coordenação). A escolha antiga guardada no aparelho é ignorada.
-  function escolha() { try { localStorage.removeItem(CHAVE); } catch (e) {} return 'claro'; }
-  function efetivo(e) {
-    e = e || escolha();
-    if (e === 'auto') return (midia && midia.matches) ? 'claro' : 'escuro';
-    return e;
+  // 4.31.17: escuro é o padrão; cada pessoa pode trocar para o claro no menu do nome.
+  // A escolha fica guardada por pessoa (neste aparelho e na conta, para valer nos outros aparelhos).
+  function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function escolha() {
+    var v = (pessoa && ler(CHAVE + ':' + pessoa)) || ler(CHAVE);
+    return v === 'claro' ? 'claro' : 'escuro';
   }
+  function efetivo() { return escolha(); }
   function aplicar() {
     var t = efetivo();
     document.documentElement.setAttribute('data-tema', t);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', t === 'claro' ? '#f5f2f1' : '#141111');
-    document.dispatchEvent(new CustomEvent('cf-tema', { detail: { escolha: escolha(), tema: t } }));
+    document.dispatchEvent(new CustomEvent('cf-tema', { detail: { escolha: t, tema: t } }));
   }
-  function definir() { aplicar(); }   // não há mais troca de tema
-  if (midia) {
-    var aoMudar = function () { if (escolha() === 'auto') aplicar(); };
-    if (midia.addEventListener) midia.addEventListener('change', aoMudar); else if (midia.addListener) midia.addListener(aoMudar);
+  function guardar(t) { try { localStorage.setItem(CHAVE, t); if (pessoa) localStorage.setItem(CHAVE + ':' + pessoa, t); } catch (e) {} }
+  function definir(t) {
+    t = t === 'claro' ? 'claro' : 'escuro';
+    guardar(t); aplicar();
+    try { var sb = window.CF && window.CF.sb; if (sb && pessoa) sb.auth.updateUser({ data: { cf_tema: t } }).catch(function () {}); } catch (e) { /* fica só neste aparelho */ }
+  }
+  function trocar() { definir(escolha() === 'claro' ? 'escuro' : 'claro'); }
+  // chamado depois do login: usa a escolha desta pessoa (a da conta vale mais que a do aparelho)
+  function usarPessoa(id) {
+    pessoa = id || ''; aplicar();
+    try {
+      var sb = window.CF && window.CF.sb; if (!sb || !pessoa) return;
+      sb.auth.getUser().then(function (r) {
+        var t = r && r.data && r.data.user && r.data.user.user_metadata && r.data.user.user_metadata.cf_tema;
+        if ((t === 'claro' || t === 'escuro') && t !== escolha()) { guardar(t); aplicar(); }
+      }).catch(function () {});
+    } catch (e) {}
   }
   aplicar();
 
   window.CF = window.CF || {};
-  window.CF.tema = { escolha: escolha, efetivo: efetivo, definir: definir, aplicar: aplicar, NOMES: NOMES };
+  window.CF.tema = { escolha: escolha, efetivo: efetivo, definir: definir, trocar: trocar, usarPessoa: usarPessoa, aplicar: aplicar, NOMES: NOMES };
 })();
 
 /* iPhone com o app instalado: em alguns aparelhos a margem da barra de cima (relógio e bateria) vem zerada.
