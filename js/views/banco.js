@@ -390,7 +390,7 @@
       (admin ? '<div class="botoes-topo"><button type="button" class="btn btn-area" id="b-area">' + ui.icone('mais', 17) + 'Nova área</button>' +
         '<button type="button" class="btn btn-teste" id="b-teste">' + ui.icone('mais', 17) + 'Novo teste</button>' +
         '<button type="button" class="btn btn-comp" id="b-comp">' + ui.icone('mais', 17) + 'Nova competência</button></div>' : '') + '</header>' +
-      '<div id="pend"></div>' +
+      '<div id="resumo-b"></div><div id="pend"></div>' +
       '<div class="legenda"><span><i class="cor-area"></i>Áreas</span><span><i class="cor-teste"></i>Testes</span><span><i class="cor-comp"></i>Competências</span></div>' +
       '<div class="barra barra-banco"><label class="busca">' + ui.icone('busca', 17) + '<span class="sr">Buscar</span><input type="search" id="busca-b" placeholder="Buscar teste, código ou competência"></label>' +
         '<button type="button" class="btn btn-p" id="b-abrir">Abrir todas</button><button type="button" class="btn btn-p" id="b-fechar">Fechar todas</button>' +
@@ -457,6 +457,12 @@
     function desenhar() {
       if (!b || !b.testes || !b.areas) return;   // dados ainda carregando
       var pend = pendencias();
+      var tAt = b.testes.filter(function (t) { return t.ativo; });   // 4.32.1 · resumo no topo
+      var rb = area.querySelector('#resumo-b'); if (rb) rb.innerHTML = ui.resumo([
+        ['#3f8f9a', '🗂', b.areas.filter(function (a) { return a.ativa; }).length, 'áreas', ''],
+        ['#ee7330', '📝', tAt.length, 'testes ativos', ''],
+        ['#2f6fd0', '📱', tAt.filter(function (t) { return t.tablet; }).length, 'no tablet', tAt.filter(function (t) { return !t.tablet; }).length + ' no papel'],
+        ['#8b6fd6', '⭐', b.competencias.filter(function (c) { return c.ativa; }).length, 'competências', '']]);
       var bp = area.querySelector('#pend');
       bp.innerHTML = !pend.length ? '' : '<section class="card pendencias faixa">' + ui.icone('alerta', 18) + '<span style="flex:1;min-width:220px">' + pend.length + ' pendência(s) no banco: ' +
         GRUPOS_PEND.map(function (k) { var n = pend.filter(function (x) { return x.tipo === k[0]; }).length; return n ? n + ' ' + k[1] : null; }).filter(Boolean).join(', ') +

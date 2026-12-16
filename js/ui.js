@@ -288,9 +288,13 @@
     var k = v == null ? 0 : Math.max(0, Math.min(5, Math.round(Number(v))));
     return '<span class="bol" aria-label="Nota ' + (v == null ? '—' : Number(v).toFixed(1).replace('.', ',')) + ' de 5">' + [1, 2, 3, 4, 5].map(function (i) { return '<i' + (i <= k ? ' class="on"' : '') + '></i>'; }).join('') + '</span>';
   }
+  // 4.32.1 · cartões de resumo no topo das telas (mesmo padrão dos Painéis): [cor, ícone, número, texto, detalhe]
+  function resumo(lista) {
+    return '<div class="pn2-kp rs-kp">' + lista.map(function (k) { return '<div class="card pn2-k"><span class="pn2-ki" style="background:' + k[0] + '">' + k[1] + '</span><div><b>' + esc(String(k[2])) + '</b><span>' + esc(k[3]) + '</span>' + (k[4] ? '<small class="pn2-c">' + esc(k[4]) + '</small>' : '') + '</div></div>'; }).join('') + '</div>';
+  }
   function grade(cards) { return '<div class="tb-gr2 cv-grade">' + cards.join('') + '</div>'; }
   function avatarIni(nome, cor) { return '<span class="cv-av"' + (cor ? ' style="border-color:' + cor + '"' : '') + '>' + esc(iniciais(nome || '?')) + '</span>'; }
 
-  window.CF.ui = { bolinhas: bolinhas, visao: visao, seletorVisao: seletorVisao, card: card, grade: grade, avatarIni: avatarIni, maiusculas: maiusculas, titulo: titulo, pill: pill, normalizar: normalizar, soNumeros: soNumeros, formatarCNPJ: formatarCNPJ, cnpjValido: cnpjValido,
+  window.CF.ui = { resumo: resumo, bolinhas: bolinhas, visao: visao, seletorVisao: seletorVisao, card: card, grade: grade, avatarIni: avatarIni, maiusculas: maiusculas, titulo: titulo, pill: pill, normalizar: normalizar, soNumeros: soNumeros, formatarCNPJ: formatarCNPJ, cnpjValido: cnpjValido,
     formatarTelefone: formatarTelefone, executar: executar, logo: logo, esc: esc, icone: icone, toast: toast, janela: janela, confirmar: confirmar, ligarVerSenha: ligarVerSenha, campoSenha: campoSenha, iniciais: iniciais };
 })();

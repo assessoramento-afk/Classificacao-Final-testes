@@ -165,7 +165,7 @@
     var filtroSit = 'todos', busca = '', aba = 'aberto', ano = '';
     area.innerHTML = '<header class="cabecalho"><div><h1>' + (ESC ? 'Profiling Escolas' : 'Profiling Empresas') + '</h1><p>' + (ESC ? 'Turmas de alunos das escolas e das CKs' : 'Processos seletivos de cada empresa parceira') + '</p></div>' +
       (admin ? '<button type="button" class="btn btn-pri" id="b-novo">' + ui.icone('mais', 17) + (ESC ? 'Nova turma de profiling' : 'Novo Profiling Empresa') + '</button>' : '') + '</header>' +
-      '<div class="segmentos abas-proc" role="tablist" id="abas-p"></div>' +
+      '<div id="resumo-p"></div><div class="segmentos abas-proc" role="tablist" id="abas-p"></div>' +
       '<div class="barra"><label class="busca">' + ui.icone('busca', 17) + '<span class="sr">Buscar</span><input type="search" id="busca-p" placeholder="Buscar por empresa, vaga ou processo"></label><select class="entrada oculto" id="ano-p" aria-label="Ano" style="width:170px"></select></div>' +
       '<div class="filtros" id="filtros" role="group" aria-label="Situação"></div><div id="procs"><div class="girando" style="margin:30px auto"></div></div>';
     ui.seletorVisao(area, ESC ? 'profiling-escolas' : 'profiling-empresas', 'cards');
@@ -180,6 +180,17 @@
       erro(e); area.querySelector('#procs').innerHTML = '<div class="aviso aviso-erro">' + ui.icone('alerta', 18) + '<span>' + esc(api.traduzErro(e)) + '</span></div>'; return;
     }
     guardarResumo(procs, empresas, ag);
+    try { (function () {   // 4.32.1 · resumo do ano no topo
+      var anoA = String(new Date().getFullYear()), noAno = procs.filter(function (p) { return p.situacao !== 'cancelado' && String(dataFim(p) || '').slice(0, 4) === anoA; });
+      var jov = noAno.reduce(function (n, p) { return n + (nJovens[p.id] || 0); }, 0);
+      var and = procs.filter(function (p) { return p.situacao === 'andamento'; }).length, mont = procs.filter(function (p) { return p.situacao === 'montagem'; }).length;
+      var fin = noAno.filter(function (p) { return p.situacao === 'liberado'; }).length;
+      area.querySelector('#resumo-p').innerHTML = ui.resumo([
+        ['#ee7330', ESC ? '🎓' : '🏢', noAno.length, (ESC ? 'turmas' : 'processos') + ' em ' + anoA, mont ? mont + ' em montagem' : ''],
+        ['#2f6fd0', '👥', jov, ESC ? 'alunos no ano' : 'jovens no ano', ''],
+        ['#E9B500', '⏳', and, 'em andamento', ''],
+        ['#3FA66B', '✓', fin, ESC ? 'concluídas no ano' : 'liberados no ano', '']]);
+    })(); } catch (e) { console.warn('resumo', e); }
     if (admin) area.querySelector('#b-novo').addEventListener('click', function () { if (ESC) novaTurmaEscola(ctx, ag); else assistente(null, 1, ctx, null, 'empresa'); });
     if (ESC) { var ib = area.querySelector('#busca-p'); if (ib) ib.placeholder = 'Buscar por turma, escola ou CK'; }
     area.querySelector('#busca-p').addEventListener('input', function (e) { busca = ui.normalizar(e.target.value); desenhar(); });

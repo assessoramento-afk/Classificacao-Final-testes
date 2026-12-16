@@ -401,8 +401,7 @@
       }).sort(function (p, q) { var o = { atrasada: 0, pendente: 1, emdia: 2, concluido: 3 }; return (o[p.r.cls] - o[q.r.cls]) || p.a.nome.localeCompare(q.a.nome); });
       var CORR = { atrasada: '#D9534F', pendente: '#ee7330', emdia: '#3FA66B', concluido: '#5b6b8a' };
       box.innerHTML =
-        '<div class="pt-cont">' + [['emdia', 'Em dia', '#3FA66B'], ['pendente', 'Aguardando empresa', '#ee7330'], ['atrasada', 'Atrasadas', '#D9534F'], ['contratado', 'Contratados', '#5b6b8a']].map(function (x) {
-          return '<div class="card pt-cbox" style="--c:' + x[2] + '"><b>' + cnt[x[0]] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>' +
+        ui.resumo([['#3FA66B', '✓', cnt.emdia, 'em dia', ''], ['#ee7330', '⏳', cnt.pendente, 'aguardando empresa', ''], ['#D9534F', '⚠', cnt.atrasada, 'atrasadas', ''], ['#8b6fd6', '🤝', cnt.contratado, 'contratados', '']]) +
         '<section class="card pt-tab"><div class="pt-filtros">' + [['todos', 'Todos'], ['atrasada', 'Atrasadas'], ['pendente', 'Aguardando'], ['concluido', 'Concluídos']].map(function (x) {
             return '<button type="button" class="pt-chip' + (st.filtro === x[0] ? ' on' : '') + '" data-f="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
           '<input class="entrada" id="ak-busca" type="search" placeholder="Buscar jovem, código ou empresa" value="' + esc(st.busca) + '"></div>' +

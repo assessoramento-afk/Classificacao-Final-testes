@@ -490,7 +490,7 @@
   /* =================== Configurações › Tablets =================== */
   async function tablets(area) {
     if (window.CF.avisoPedidos) window.CF.avisoPedidos();
-    var ABAS = [['lista', 'Tablets'], ['ped', 'Pedidos'], ['port', 'Listas para portaria'], ['res', 'Resultados recebidos'], ['fotos', 'Fotos para aprovar'], ['hist', 'Histórico'], ['conf', 'Instalar e configurar']];
+    var ABAS = [['lista', 'Tablets'], ['ped', 'Pedidos'], ['tst', 'Testes do tablet'], ['port', 'Listas para portaria'], ['res', 'Resultados recebidos'], ['fotos', 'Fotos para aprovar'], ['hist', 'Histórico'], ['conf', 'Instalar e configurar']];
     var abaTb = 'lista'; try { abaTb = localStorage.getItem('cf_tb_aba') || 'lista'; } catch (e) {}
     area.innerHTML = '<header class="cabecalho"><div><h1>Tablets</h1><p>Projeto Gol Testes · tablets liberados, pedidos, resultados e configurações do app</p></div>' +
       '<div class="botoes-topo"><button type="button" class="btn" id="tb-etq">' + ui.icone('impressora', 17) + 'Imprimir etiquetas</button><button type="button" class="btn" id="tb-novo">' + ui.icone('mais', 17) + 'Cadastrar com código</button><button type="button" class="btn" id="tb-port">' + ui.icone('papel', 17) + 'Lista para portaria</button><button type="button" class="btn btn-pri" id="tb-qr">' + ui.icone('camera', 17) + 'Ler QR do tablet</button></div></header>' +
@@ -498,6 +498,7 @@
       '<nav class="tb-abas" role="tablist">' + ABAS.map(function (a) { return '<button type="button" role="tab" data-tbaba="' + a[0] + '">' + a[1] + '<em id="tb-n-' + a[0] + '" hidden></em></button>'; }).join('') + '</nav>' +
       '<div class="tb-pn" data-pn="lista"><div id="tb-lista"><div class="girando" style="margin:30px auto"></div></div><p class="dica">Se um tablet sumir, use "⋯ › Desativar": a chave dele para de funcionar na hora. Os resultados que ele já enviou continuam valendo.</p></div>' +
       '<div class="tb-pn" data-pn="ped"><section class="card pt-tab" id="tb-ped"></section></div>' +
+      '<div class="tb-pn" data-pn="tst"><div id="tb-tst"><div class="girando" style="margin:30px auto"></div></div></div>' +
       '<div class="tb-pn" data-pn="port"><section class="card pt-tab" id="tb-portl"></section></div>' +
       '<div class="tb-pn" data-pn="res"><section class="card bloco" id="tb-abertas"></section><section class="card pt-tab" id="tb-res"><h2>Resultados recebidos dos tablets</h2><div class="girando" style="margin:20px auto"></div></section></div>' +
       '<div class="tb-pn" data-pn="fotos"><section class="card pt-tab" id="tb-fotos"></section></div>' +
@@ -512,6 +513,53 @@
     }
     area.querySelectorAll('[data-tbaba]').forEach(function (b) { b.addEventListener('click', function () { irAba(b.getAttribute('data-tbaba')); }); });
     irAba(abaTb);
+    /* 4.32.2 · Testes do tablet: situação de cada teste que vai para o app (editar e publicar) */
+    async function testesDoTablet() {
+      var box = area.querySelector('#tb-tst'); if (!box) return;
+      var ts, rs, vs;
+      try {
+        var r = await Promise.all([q(sb.from('testes').select('id, nome, area_id, ativo, tablet')), q(sb.from('teste_tablet').select('teste_id, estrutura, versao_publicada, atualizado_em')),
+          q(sb.from('teste_tablet_versoes').select('teste_id, versao, publicada_em')), q(sb.from('areas').select('id, nome')).catch(function () { return []; })]);
+        ts = r[0] || []; rs = r[1] || []; vs = r[2] || []; var ars = r[3] || [];
+      } catch (e) { box.innerHTML = '<div class="aviso aviso-erro">' + esc(api.traduzErro(e)) + '</div>'; return; }
+      var IC = [[/log[ií]stic|embarque/i, '🚚'], [/financ/i, '💰'], [/c[óo]digo/i, '🔢'], [/prioriz/i, '📋'], [/portugu/i, '📝'], [/racioc/i, '🧩'], [/conhecimento/i, '🌎'], [/reten/i, '🧠'], [/organiza/i, '📦'], [/recebimento/i, '📥'], [/administr|adm\b/i, '🗂'], [/confer/i, '✅'], [/cart/i, '💳']];
+      function ic(n) { for (var i = 0; i < IC.length; i++) if (IC[i][0].test(n)) return IC[i][1]; return '📝'; }
+      var itens = rs.map(function (r) {
+        var t = ts.filter(function (x) { return x.id === r.teste_id; })[0]; if (!t || t.ativo === false) return null;
+        var est = r.estrutura || {}, ult = vs.filter(function (v) { return v.teste_id === r.teste_id; }).sort(function (a, b) { return b.versao - a.versao; })[0];
+        var pub = r.versao_publicada || 0, alt = pub && ult && r.atualizado_em && new Date(r.atualizado_em) > new Date(new Date(ult.publicada_em).getTime() + 60000);
+        var sit = !pub ? 'rasc' : alt ? 'alt' : 'pub', ar = (ars.filter(function (a) { return a.id === t.area_id; })[0] || {}).nome || '';
+        var ps = est.partes || [], miss = ps.some(function (p) { return p.tipo === 'missao'; });
+        return { t: t, r: r, sit: sit, pub: pub, area: ar, info: (est.tempo_min || '?') + ' min · ' + (miss ? (ps[0].questoes || []).length + ' questões · jogo' : ps.length + ' parte' + (ps.length === 1 ? '' : 's')) + (est.orientacao === 'paisagem' ? ' · deitada' : ''), ult: ult };
+      }).filter(Boolean).sort(function (a, b) { return a.t.nome.localeCompare(b.t.nome); });
+      var COR = { rasc: '#E9B500', pub: '#3FA66B', alt: '#ee7330' }, TX = { rasc: 'Rascunho', pub: 'Publicado no tablet', alt: 'Alterado · falta publicar' };
+      var cnt = { rasc: 0, pub: 0, alt: 0 }; itens.forEach(function (x) { cnt[x.sit]++; });
+      contaAba('tst', itens.length);
+      var f = 'todos', bus = '';
+      function desenha() {
+        var vis = itens.filter(function (x) { return (f === 'todos' || x.sit === f) && (!bus || ui.normalizar(x.t.nome + ' ' + x.area).indexOf(bus) >= 0); });
+        box.innerHTML = ui.resumo([['#3FA66B', '✓', cnt.pub, 'publicados', ''], ['#E9B500', '✎', cnt.rasc, 'rascunhos', ''], ['#ee7330', '⬆', cnt.alt, 'alterados, falta publicar', ''], ['#2f6fd0', '📱', (window.CF_CONFIG || {}).versaoAppTablet || '—', 'versão do app', '']]) +
+          '<div class="tst-bar"><label class="busca">' + ui.icone('busca', 17) + '<span class="sr">Buscar</span><input type="search" id="tst-b" placeholder="Buscar teste" value="' + esc(bus) + '"></label>' +
+          '<div class="filtros">' + [['todos', 'Todos', itens.length], ['pub', 'Publicados', cnt.pub], ['rasc', 'Rascunhos', cnt.rasc], ['alt', 'Falta publicar', cnt.alt]].map(function (o) { return '<button type="button" data-tf="' + o[0] + '" aria-pressed="' + (f === o[0]) + '">' + o[1] + ' · ' + o[2] + '</button>'; }).join('') + '</div></div>' +
+          (vis.length ? ui.grade(vis.map(function (x) {
+            return ui.card({ cor: COR[x.sit], lead: '<span class="cv-ico">' + ic(x.t.nome) + '</span>', kicker: esc((x.area || 'SEM ÁREA').toUpperCase()), titulo: esc(x.t.nome), sub: esc(x.info),
+              selo: ['VERSÃO', x.pub ? 'v' + x.pub : '—', x.pub ? '' : 'cz'],
+              pills: '<span class="tb3-pill">● ' + TX[x.sit] + '</span><span class="tb3-dica">' + (x.sit === 'rasc' ? 'ainda não vai para os tablets' : 'alterado em ' + dh(x.r.atualizado_em)) + '</span>',
+              acoes: '<a class="btn btn-p" href="#/banco/tablet/' + x.t.id + '">✏️ Editar</a>' + (x.sit !== 'pub' ? '<button type="button" class="btn btn-p btn-pri" data-tpub="' + x.t.id + '">⬆ Publicar</button>' : '<a class="btn btn-p" href="#/banco/tablet/' + x.t.id + '">Ver versões</a>') });
+          })) : '<div class="card vazio dica vz">' + (itens.length ? 'Nenhum teste neste filtro.' : 'Nenhum teste do tablet ainda. Crie no Banco de testes e monte pelo editor do tablet.') + '</div>');
+        box.querySelectorAll('[data-tf]').forEach(function (b) { b.addEventListener('click', function () { f = b.getAttribute('data-tf'); desenha(); }); });
+        var ib = box.querySelector('#tst-b'); ib.addEventListener('input', function () { bus = ui.normalizar(ib.value); var p = ib.selectionStart; desenha(); var n = box.querySelector('#tst-b'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} });
+        box.querySelectorAll('[data-tpub]').forEach(function (b) { b.addEventListener('click', function () {
+          var x = itens.filter(function (y) { return y.t.id === b.getAttribute('data-tpub'); })[0];
+          ui.janela({ titulo: 'Publicar ' + x.t.nome, largura: 520, corpo: '<p>Os tablets baixam esta versão na próxima conexão. Turmas que já começaram este teste continuam na versão antiga.</p><label class="campo"><span>O que mudou (opcional)</span><input class="entrada" id="tp-nota" placeholder="Ex.: revisão das questões"></label>',
+            botoes: [{ texto: 'Cancelar', acao: 'fechar' }, { texto: 'Publicar', principal: true, aoClicar: async function (jf) {
+              try { var v = await q(sb.rpc('teste_tablet_publicar', { p_teste: x.t.id, p_nota: jf.querySelector('#tp-nota').value })); ui.toast('Versão ' + v + ' publicada.', 'ok'); testesDoTablet(); return true; }
+              catch (e) { ui.toast(api.traduzErro(e), 'erro'); return false; }
+            } }] });
+        }); });
+      }
+      desenha();
+    }
     /* 4.31.4 · abas no padrão das etiquetas */
     var IC4 = { ap: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/>', rel: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', quem: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', nav: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>', txt: '<path d="M4 6h16M4 11h16M4 16h10"/>' };
     function li4(i, rot, v) { return '<li><svg viewBox="0 0 24 24">' + IC4[i] + '</svg><div><em>' + rot + '</em><b class="e3-b">' + v + '</b></div></li>'; }
@@ -522,6 +570,7 @@
     function dh(d) { return d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') : '—'; }
     function contaAba(a, n) { var e = area.querySelector('#tb-n-' + a); if (!e) return; e.hidden = n == null; e.textContent = n == null ? '' : n; }
     var lista = [];
+    setTimeout(testesDoTablet, 0);
     // Instalação no tablet: link e QR Code do app (mesma publicação, pasta testes/)
     var urlApp = location.origin + location.pathname.replace(/[^/]*$/, '') + 'testes/';
     function qrSVG(t) { if (typeof window.qrcode !== 'function') return ''; var qq = window.qrcode(0, 'M'); qq.addData(t); qq.make(); return qq.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); }

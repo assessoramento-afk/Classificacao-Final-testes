@@ -2545,3 +2545,12 @@ body.missao #nav, body.missao #fin { display: none !important; }
   .pn2-fab { bottom: 84px !important; }
 }
 @media (max-width: 640px) { .topo-titulo small { display: none; } }
+.rs-kp { margin: 4px 0 16px; } .rs-kp .pn2-k { padding: 12px 16px; } .rs-kp .pn2-ki { width: 42px; height: 42px; font-size: 19px; } .rs-kp .pn2-k b { font-size: 24px; } .rs-kp .pn2-k > div { min-height: 0; }
+
+/* 4.32.2 · modo escuro: cabeçalho dos cards em grafite neutro (a cor fica na barra lateral, no selo e na situação) */
+html[data-tema="escuro"] .tb3-cab { background: linear-gradient(180deg, #2c2727, #241f1f); border-bottom: 1px solid #3a3333; }
+html[data-tema="escuro"] .tb-c3 { background: linear-gradient(165deg, #262121, #1e1a1a); }
+html[data-tema="escuro"] .cards-cfg .cfg::before { background: linear-gradient(180deg, #2c2727, #241f1f); border-bottom: 1px solid #3a3333; }
+html[data-tema="escuro"] .tb-uso, html[data-tema="escuro"] .pc-tb { background: linear-gradient(120deg, #2c2727, #332c2c); }
+html[data-tema="escuro"] .tb3-cab .cv-ico { background: #3a3232; }
+.tst-bar { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin: 4px 0 16px; } .tst-bar .busca { flex: 0 1 380px; min-width: 220px; margin: 0; } .tst-bar .filtros { margin: 0; }
