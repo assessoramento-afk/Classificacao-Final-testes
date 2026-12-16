@@ -449,7 +449,7 @@
         (l.length ? ui.grade(l.map(function (x) {
           var cont = aba === 'escolas' ? [x.contato_nome, x.telefone].filter(Boolean).join(' · ') : [x.responsavel, x.telefone].filter(Boolean).join(' · '), es = aba === 'escolas';
           return ui.card({ cor: x.ativa === false ? '#8a8486' : es ? '#3b82f6' : '#8b6fd6', lead: '<span class="cv-ico">' + (es ? '🏫' : '🤝') + '</span>', kicker: es ? 'ESCOLA' : 'CK · COMUNIDADE KOLPING', titulo: esc(x.nome), sub: x.inep ? 'INEP ' + esc(x.inep) : '',
-            selo: ['SITUAÇÃO', x.ativa === false ? 'inativa' : 'ativa', x.ativa === false ? 'cz' : (es ? '' : 'roxo')], corpo: [['local', 'CIDADE', esc(x.cidade || '—')], ['pessoa', es ? 'CONTATO' : 'RESPONSÁVEL', esc(cont || '—')]],
+            selo: ['SITUAÇÃO', x.ativa === false ? 'inativa' : 'ativa', x.ativa === false ? 'cz' : 'ok'], corpo: [['local', 'CIDADE', esc(x.cidade || '—')], ['pessoa', es ? 'CONTATO' : 'RESPONSÁVEL', esc(cont || '—')]],
             acoes: pode ? '<button type="button" class="btn btn-p" data-ed="' + x.id + '">Editar</button>' : '' });
         })) : '<section class="card bloco"><p class="dica vz" style="margin:0">Nenhuma ' + (aba === 'escolas' ? 'escola' : 'CK') + ' cadastrada ainda.</p></section>');
       box.querySelectorAll('[data-aba]').forEach(function (b) { b.addEventListener('click', function () { aba = b.getAttribute('data-aba'); desenhar(); }); });

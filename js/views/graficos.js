@@ -260,7 +260,7 @@
         return '<div class="px-it" style="--c:#2f6fd0">' + dia(x.ds[0]) + '<div class="px-inf"><b>' + esc(x.t.nome) + '</b><small>' + esc(quando(x.ds) + ui.titulo(nomeEmp(x.p.empresa_id, x.p.id)) + ' · ' + ui.titulo(x.p.vaga)) + '</small></div></div>';
       }).join('');
       if (fer.length) usadas['Feriados'] = '#8b6fd6';
-      return '<section class="card gf-g" style="--c:#2f6fd0"><div class="gf-cab"><span class="gf-ic">📅</span><div><h2>Próximas turmas</h2><p>Turmas do sistema e agendas escolhidas em Integrações</p></div><a class="btn btn-p" href="#/cadastros/turmas">Ver todas</a></div>' +
+      return '<section class="card gf-g" style="--c:#2f6fd0"><div class="gf-cab"><span class="gf-ic">📅</span><div><h2>Próximas turmas</h2><p>Sistema e agendas</p></div><a class="btn btn-p" href="#/cadastros/turmas">Ver todas ›</a></div>' +
         (lista.length ? '<div class="px-kp"><div style="--k:#2f6fd0"><b>' + nT + '</b><span>turmas</span></div><div style="--k:#3FA66B"><b>' + nE + '</b><span>eventos</span></div><div style="--k:#8b6fd6"><b>' + fer.length + '</b><span>feriado' + (fer.length === 1 ? '' : 's') + '</span></div></div>' + corpo +
           '<div class="gc-leg">' + Object.keys(usadas).map(function (k) { return '<span><i style="background:' + usadas[k] + ';border-radius:3px"></i>' + esc(k) + '</span>'; }).join('') + '</div>'
           : '<p class="dica vz" style="margin:8px 0">Nenhuma turma marcada.</p>') + '</section>';

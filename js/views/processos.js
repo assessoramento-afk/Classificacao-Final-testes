@@ -75,7 +75,7 @@
     var bloq = !navigator.onLine && !sv.some(Boolean);
     return '<div class="proc-av"><button type="button" class="btn btn-pri btn-p" data-av="' + p.id + '"' + (bloq ? ' disabled' : '') + '>✏️ Avaliar</button>' +
       (todas ? '<div class="proc-salvo"><span>✓ Salvo neste aparelho · ' + dt + hm + '</span>' + (navigator.onLine ? '<button type="button" class="btn-link" data-bx="' + p.id + '">Atualizar</button>' : '') + '</div>'
-             : (navigator.onLine ? '<button type="button" class="btn btn-p" data-bx="' + p.id + '">⬇ Baixar para usar sem internet</button>' : '<p class="dica proc-av-dica">Não foi baixado: precisa de internet</p>')) + '</div>';
+             : (navigator.onLine ? '<button type="button" class="btn btn-p" data-bx="' + p.id + '">⬇ Baixar sem internet</button>' : '<p class="dica proc-av-dica">Não foi baixado: precisa de internet</p>')) + '</div>';
   }
   var cacheTurmas = {};   // processo → turmas (para os botões)
   function ligarCartoes(box, redesenhar) {
@@ -165,9 +165,9 @@
     var filtroSit = 'todos', busca = '', aba = 'aberto', ano = '';
     area.innerHTML = '<header class="cabecalho"><div><h1>' + (ESC ? 'Profiling Escolas' : 'Profiling Empresas') + '</h1><p>' + (ESC ? 'Turmas de alunos das escolas e das CKs' : 'Processos seletivos de cada empresa parceira') + '</p></div>' +
       (admin ? '<button type="button" class="btn btn-pri" id="b-novo">' + ui.icone('mais', 17) + (ESC ? 'Nova turma de profiling' : 'Novo Profiling Empresa') + '</button>' : '') + '</header>' +
-      '<div id="resumo-p"></div><div class="segmentos abas-proc" role="tablist" id="abas-p"></div>' +
+      '<div id="resumo-p"></div><div class="proc-bar"><div class="segmentos abas-proc" role="tablist" id="abas-p"></div>' +
       '<div class="barra"><label class="busca">' + ui.icone('busca', 17) + '<span class="sr">Buscar</span><input type="search" id="busca-p" placeholder="Buscar por empresa, vaga ou processo"></label><select class="entrada oculto" id="ano-p" aria-label="Ano" style="width:170px"></select></div>' +
-      '<div class="filtros" id="filtros" role="group" aria-label="Situação"></div><div id="procs"><div class="girando" style="margin:30px auto"></div></div>';
+      '<div class="filtros" id="filtros" role="group" aria-label="Situação"></div></div><div id="procs"><div class="girando" style="margin:30px auto"></div></div>';
     ui.seletorVisao(area, ESC ? 'profiling-escolas' : 'profiling-empresas', 'cards');
     var procs = [], empresas = [], ag = null, nJovens = {};
     try { var r = await Promise.all([dados.processos.listar(), dados.empresas.listar().catch(function () { return []; }), dados.agenda.carregarTudo().catch(function () { return null; }), dados.jovens.todasParticipacoes().catch(function () { return []; })]); procs = r[0]; empresas = r[1]; ag = r[2];
@@ -229,7 +229,7 @@
           '<div class="tb3-cab">' + (ESC ? '<span class="logo-mini logo-esc">🎓</span>' : logoHTML(e)) + '<div class="tb3-t"><small class="e3-k">' + (ESC ? 'PROFILING ESCOLAS' : 'PROFILING EMPRESA') + (p.identificacao ? ' · ' + esc(p.identificacao).toUpperCase() : '') + '</small><b>' + esc(e.nome_fantasia || 'Empresa') + '</b><small class="cv-sub">' + esc(p.vaga || '') + '</small></div>' +
           '<span class="tb3-selo cv-selo"><small>PERÍODO</small><i>' + esc(per) + '</i></span></div>' +
           '<div class="tb3-st cv-st">' + selo(p.situacao) + '</div>' +
-          '<div class="nums"><div><b>' + turmasDe(ag, p.id).length + '</b><span>turmas</span></div><div><b>' + (nJovens[p.id] || 0) + '</b><span>' + (ESC ? 'alunos' : 'jovens') + '</span></div><div><b>' + esc(per) + '</b><span>período</span></div></div>' +
+          '<div class="nums"><div><b>' + turmasDe(ag, p.id).length + '</b><span>turmas</span></div><div><b>' + (nJovens[p.id] || 0) + '</b><span>' + (ESC ? 'alunos' : 'jovens') + '</span></div></div>' +
           areaAvaliar(p, turmasDe(ag, p.id).map(function (t) { return { id: t.id, nome: t.nome, dias: diasDaTurma(ag, t.id) }; })) + '</div>';
       }).join('') + '</div>';
       carregarLogos(box);

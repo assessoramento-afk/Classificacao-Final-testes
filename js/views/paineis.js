@@ -106,7 +106,7 @@
       box.innerHTML = '<div class="pc-cab"><div><h2>Coordenação · o que precisa de atenção</h2><p class="dica">' + esc(dataHoje) + '</p></div><button type="button" class="btn btn-pri" id="pc-pdf">' + ui.icone('impressora', 16) + 'Gerar relatório do mês (PDF)</button></div>' +
         '<div class="pt-filtros">' + [['hoje', 'Hoje'], ['semana', 'Esta semana'], ['mes', 'Este mês']].map(function (f) { return '<button type="button" class="pt-chip' + (st.per === f[0] ? ' on' : '') + '" data-per="' + f[0] + '">' + f[1] + '</button>'; }).join('') +
           '<select class="entrada" id="pc-emp" style="width:auto"><option value="">Todas as empresas</option>' + empresasLista.map(function (e) { return '<option value="' + e.id + '"' + (st.emp === e.id ? ' selected' : '') + '>' + esc(emp(e.id)) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="pc-kp">' +
+        '<div class="pn2-kp">' +
           kp('#ee7330', nSemana, 'turmas esta semana', (turmas.length - nSemana) + ' depois') +
           kp('#D9534F', nPend, 'pendências', urg ? urg + ' urgente(s)' : 'nenhuma urgente') +
           kp('#e0a100', nAtr, 'acompanhamentos atrasados', Object.keys(atr).map(function (k) { return atr[k].n + ' de ' + atr[k].m + ' meses'; }).slice(0, 2).join(' · ') || 'tudo em dia') +
@@ -127,18 +127,21 @@
               (av.length ? '<span class="pc-tg ok">' + esc(av.join(', ')) + '</span>' : '<span class="pc-tg al">sem avaliador</span>') + (String(x.d.data).slice(0, 10) === h ? '<span class="pc-tg vivo" data-aovivo="' + x.t.id + '">● Ao vivo</span>' : '') + '</div></a>'; }).join('') : '<p class="pc-ok">Nenhuma turma no período.</p>') + '</section>' +
           (tabs ? '<section class="pc-card"><h3>Tablets agora <span>atualiza sozinho</span></h3><div class="pc-tbs">' + tabs.filter(function (x) { return x.ativo && x.ligado_em; }).map(function (x) {
             var e = x.estado || {}, velho = (Date.now() - new Date(x.estado_em || 0)) >= 3 * 60000, uso = e.fase && e.fase !== 'livre';
-            var cor = !e.fase ? '#c9c0bb' : uso ? (velho ? '#8a8486' : '#ee7330') : '#2f9a5b', nome = (nomesUso[e.participacao_id] || '').split(' ')[0];
-            var txt = !e.fase ? 'sem informação' : uso ? (velho ? 'Sem sinal' : (nome ? nome.charAt(0) + nome.slice(1).toLowerCase() : 'Em uso') + (e.fase === 'teste' && e.fim_previsto ? ' · <span data-fim="' + esc(e.fim_previsto) + '"></span>' : '')) : 'Livre';
+            var cor = !e.fase ? '#D9534F' : uso ? (velho ? '#D9534F' : '#3FA66B') : '#8a8486', nome = (nomesUso[e.participacao_id] || '').split(' ')[0];
+            var txt = !e.fase ? 'sem sinal' : uso ? (velho ? 'sem sinal' : (nome ? nome.charAt(0) + nome.slice(1).toLowerCase() : 'Em uso') + (e.fase === 'teste' && e.fim_previsto ? ' · <span data-fim="' + esc(e.fim_previsto) + '"></span>' : '')) : 'livre';
             var num = String(x.etiqueta || x.nome.replace(/\D/g, '') || '?').replace(/[^0-9A-Za-z]/g, '').slice(0, 3);
             return '<a class="pc-tb' + (!e.fase ? ' pc-tb-sem' : '') + '" href="#/tablets" style="--c:' + cor + '"' + (!e.fase ? ' title="Este tablet ainda não informou como está. Abra o app (versão 1.11 ou mais nova) para atualizar."' : '') + '><b>' + esc(num) + '</b><small>' + txt + '</small></a>'; }).join('') + '</div>' +
-            '<div class="pc-leg"><span><i style="background:#ee7330"></i>em uso</span><span><i style="background:#2f9a5b"></i>livre</span><span><i style="background:#8a8486"></i>sem sinal</span><span><i style="background:#c9c0bb"></i>sem informação (abra o app para atualizar)</span></div></section>' : '') +
+            '<div class="pc-leg"><span><i style="background:#3FA66B"></i>em uso</span><span><i style="background:#8a8486"></i>livre</span><span><i style="background:#D9534F"></i>sem sinal (abra o app para atualizar)</span></div></section>' : '') +
         '</div></div>';
       contar();
       box.querySelectorAll('[data-per]').forEach(function (b) { b.addEventListener('click', function () { st.per = b.getAttribute('data-per'); try { localStorage.setItem('cf_pc_per', st.per); } catch (e) {} desenhar(); }); });
       box.querySelector('#pc-emp').addEventListener('change', function () { st.emp = this.value; desenhar(); });
       box.querySelector('#pc-pdf').addEventListener('click', function () { relatorio(pend, turmas, atr, nAtr, tbUso.length); });
     }
-    function kp(cor, n, rot, sub) { return '<div class="pc-k" style="--c:' + cor + '"><b>' + n + '</b><span>' + rot + '</span><small>' + esc(sub) + '</small></div>'; }
+    var KPIC = { 'turmas esta semana': ['#2f6fd0', '📅'], 'pendências': ['#ee7330', '!'], 'acompanhamentos atrasados': ['#E9B500', '⏳'], 'tablets em uso agora': ['#3FA66B', '📱'] };
+    function kp(cor, n, rot, sub) {   // 4.32.4 · padrão novo (bolinha com ícone)
+      var k = KPIC[rot] || [cor, '•'], ok = /tudo em dia|nenhuma urgente/.test(sub);
+      return '<div class="card pn2-k"><span class="pn2-ki" style="background:' + k[0] + '">' + k[1] + '</span><div><b>' + n + '</b><span>' + rot + '</span><small class="pn2-c' + (ok ? ' up' : '') + '">' + esc(sub) + '</small></div></div>'; }
     function contar() { box.querySelectorAll('[data-fim]').forEach(function (e) { var s2 = Math.max(0, Math.round((new Date(e.getAttribute('data-fim')) - Date.now()) / 1000)); e.textContent = Math.floor(s2 / 60) + ':' + ('0' + s2 % 60).slice(-2); }); }
     function relatorio(pend, turmas, atr, nAtr, nUso) {
       var hoje = new Date(), mes = hoje.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });

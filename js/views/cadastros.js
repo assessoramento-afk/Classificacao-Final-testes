@@ -43,7 +43,7 @@
       var BOTOES = { empresas: 'Nova empresa', avaliadores: 'Copiar link de cadastro', areas: 'Nova área', testes: 'Novo teste', competencias: 'Nova competência', materiais: 'Novo material' };
       var corAba = ABAS.filter(function (a) { return a[0] === aba; })[0][2];
       area.innerHTML = '<a class="voltar" href="#/config">← Configurações</a>' +
-        '<header class="cabecalho"><div><h1><i class="ponto-cor grande cor-' + corAba + '"></i>' + esc(TITULOS[aba][0]) + '</h1><p>' + esc(TITULOS[aba][1]) + '</p></div>' +
+        '<header class="cabecalho"><div><h1>' + esc(TITULOS[aba][0]) + '</h1><p>' + esc(TITULOS[aba][1]) + '</p></div>' +
         '<button type="button" class="btn btn-' + corAba + '" id="b-novo">' + ui.icone(aba === 'avaliadores' ? 'link' : 'mais', 17) + esc(BOTOES[aba]) + '</button></header>' +
         '<div id="aba"><div class="girando" style="margin:30px auto"></div></div>';
       var alvo = area.querySelector('#aba');
@@ -75,7 +75,17 @@
   async function abaEmpresas(alvo, botaoNovo) {
     var lista = await dados.empresas.listar();
     contar('empresas', lista.filter(function (e) { return e.ativa; }).length);
-    alvo.innerHTML = barraBusca('Buscar empresa ou CNPJ') + '<div id="lista"></div>';
+    alvo.innerHTML = '<div id="resumo-e"></div>' + barraBusca('Buscar empresa ou CNPJ') + '<div id="lista"></div>';
+    (async function () {   // 4.32.4 · resumo no topo
+      var ps = []; try { ps = (await dados.processos.listar()) || []; } catch (e) {}
+      ps = ps.filter(function (p) { return p.situacao !== 'cancelado' && (p.tipo || 'empresa') === 'empresa'; });
+      var ab = ps.filter(function (p) { return p.situacao !== 'liberado'; }), fin = ps.filter(function (p) { return p.situacao === 'liberado'; });
+      var rr = alvo.querySelector('#resumo-e'); if (rr) rr.innerHTML = ui.resumo([
+        ['#3FA66B', '🏢', lista.filter(function (e) { return e.ativa; }).length, 'empresas ativas', lista.filter(function (e) { return !e.ativa; }).length + ' inativa(s)'],
+        ['#ee7330', '📋', ab.length, 'processos em aberto', ''],
+        ['#2f6fd0', '✓', fin.length, 'processos finalizados', ''],
+        ['#8b6fd6', '🤝', ps.map(function (p) { return p.empresa_id; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).length, 'empresas com processo', '']]);
+    })();
     function desenhar() {
       var f = filtro(alvo);
       var itens = lista.filter(function (e) {
@@ -87,7 +97,7 @@
       box.innerHTML = ui.grade(itens.map(function (e) {
           var cont = [ui.titulo(e.responsavel), e.telefone_responsavel || e.telefone].filter(Boolean).join(' · ');
           return ui.card({ cor: e.ativa ? '#3FA66B' : '#8a8486', lead: '<span class="logo-mini cv-logo" data-logo="' + esc(e.logo_path || '') + '">' + (e.logo_path ? '' : 'SEM LOGO') + '</span>',
-            kicker: 'EMPRESA', titulo: esc(ui.titulo(e.nome_fantasia)), sub: esc(ui.titulo(e.razao_social)), selo: ['SITUAÇÃO', e.ativa ? 'ativa' : 'inativa', e.ativa ? '' : 'cz'],
+            kicker: 'EMPRESA', titulo: esc(ui.titulo(e.nome_fantasia)), sub: ui.normalizar(e.razao_social) === ui.normalizar(e.nome_fantasia) ? '' : esc(ui.titulo(e.razao_social)), selo: ['SITUAÇÃO', e.ativa ? 'ativa' : 'inativa', e.ativa ? 'ok' : 'cz'],
             corpo: [['lista', 'CNPJ', esc(ui.formatarCNPJ(e.cnpj))], ['pessoa', 'CONTATO', esc(cont)], ['local', 'CIDADE', esc(e.cidade ? ui.titulo(e.cidade) + (e.uf ? '/' + e.uf : '') : '')]],
             acoes: '<button type="button" class="btn btn-p" data-editar="' + e.id + '">Editar</button>' });
         }));
@@ -306,7 +316,12 @@
       });
     }
 
-    alvo.innerHTML = '<div id="pendentes"></div>' + barraBusca('Buscar por nome ou e-mail') + '<div id="lista"></div>';
+    alvo.innerHTML = ui.resumo([
+      ['#3FA66B', '👥', lista.filter(function (p) { return p.aprovado && p.ativo && p.perfil !== 'empresa'; }).length, 'equipe com acesso', ''],
+      ['#2f6fd0', '🏢', lista.filter(function (p) { return p.aprovado && p.ativo && p.perfil === 'empresa'; }).length, 'acessos de empresas', ''],
+      ['#ee7330', '⏳', lista.filter(function (p) { return !p.aprovado && p.ativo; }).length, 'aguardando aprovação', ''],
+      ['#8a8486', '⏸', lista.filter(function (p) { return !p.ativo; }).length, 'desativados', '']]) +
+      '<div id="pendentes"></div>' + barraBusca('Buscar por nome ou e-mail') + '<div id="lista"></div>';
     function desenhar() {
       var pend = lista.filter(function (p) { return !p.aprovado && p.ativo; });
       var ativos = lista.filter(function (p) { return p.aprovado || !p.ativo; });
@@ -543,7 +558,7 @@
       if (!itens.length) { box.innerHTML = vazio((b.materiais || []).length ? 'Nenhum material encontrado.' : 'Nenhum material cadastrado ainda. Use "Novo material", ou cadastre direto no teste.'); return; }
       box.innerHTML = ui.grade(itens.map(function (m) {
           var u = usos(m.id);
-          return ui.card({ cor: m.ativo ? '#3FA66B' : '#8a8486', kicker: 'MATERIAL', titulo: esc(m.nome), selo: ['SITUAÇÃO', m.ativo ? 'ativo' : 'inativo', m.ativo ? '' : 'cz'],
+          return ui.card({ cor: m.ativo ? '#3FA66B' : '#8a8486', kicker: 'MATERIAL', titulo: esc(m.nome), selo: ['SITUAÇÃO', m.ativo ? 'ativo' : 'inativo', m.ativo ? 'ok' : 'cz'],
             corpo: [['lista', 'UNIDADE', esc(m.unidade)], ['relogio', 'USADO EM', u.length ? u.length + ' teste' + (u.length > 1 ? 's' : '') : 'nenhum teste']],
             acoes: '<button type="button" class="btn btn-p" data-editar="' + m.id + '">Editar</button><button type="button" class="btn btn-p btn-perigo" data-excluir="' + m.id + '">Excluir</button>' });
         }));

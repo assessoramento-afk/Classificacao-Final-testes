@@ -50,8 +50,14 @@
     if (!(window.CF.perm && window.CF.perm.pode && window.CF.perm.pode('banco_editar'))) { area.innerHTML = '<div class="card vazio">Sem permissão para ver os tablets.</div>'; return; }
     window.CF.testesTablet.tablets(area);
   };
-  function voltarCadastros(area) {   // nas páginas abertas por Cadastros, o "voltar" leva para Cadastros
-    var fix = function () { var v = area.querySelector('a.voltar'); if (v) { v.setAttribute('href', '#/cadastros'); v.textContent = '← Cadastros'; } };
+  var SUB_CAD = { empresas: 'Empresas', avaliadores: 'Avaliadores', escolas: 'Comunidades Kolping e Escolas', jovens: 'Jovens', turmas: 'Turmas' };
+  function caminhoCad() {   // 4.32.4 · caminho completo no topo: Operação › Cadastros › Empresas
+    var m = (window.location.hash || '').match(/^#\/cadastros\/([a-z]+)/); if (!m || !SUB_CAD[m[1]]) return;
+    var g = document.getElementById('topo-grupo'), t = document.getElementById('topo-titulo');
+    if (g) g.innerHTML = 'Operação › <a href="#/cadastros">Cadastros</a> ›'; if (t) t.textContent = SUB_CAD[m[1]];
+  }
+  function voltarCadastros(area) {   // nas páginas abertas por Cadastros, o "voltar" leva para Cadastros (só no celular; no computador o caminho fica no topo)
+    var fix = function () { caminhoCad(); var v = area.querySelector('a.voltar'); if (v) { v.setAttribute('href', '#/cadastros'); v.textContent = '← Cadastros'; v.classList.add('so-cel-b'); } };
     fix(); setTimeout(fix, 0); setTimeout(fix, 400);
   }
   window.CF.telas.cadastros = function (area, ctx) {
@@ -59,8 +65,8 @@
     if (m && (m[1] === 'empresas' || m[1] === 'avaliadores')) { window.CF.configPaginas.render(area, m[1], ctx || {}); voltarCadastros(area); return; }
     if (m && m[1] === 'escolas') { window.CF.paginaEscolas(area); voltarCadastros(area); return; }
     if (m && ['areas', 'testes', 'competencias'].indexOf(m[1]) >= 0) { window.location.replace('#/config/' + m[1]); return; }
-    if (m && m[1] === 'jovens') { window.CF.telas.jovensTodos(area); return; }
-    if (m && m[1] === 'turmas') { window.CF.telas.turmasTodas(area); return; }
+    if (m && m[1] === 'jovens') { window.CF.telas.jovensTodos(area); voltarCadastros(area); return; }
+    if (m && m[1] === 'turmas') { window.CF.telas.turmasTodas(area); voltarCadastros(area); return; }
     area.innerHTML = cabecalho('Cadastros', 'Tudo o que o Projeto Gol Jovens Talentos cadastra, num só lugar') +
       '<div class="cards-cfg" style="--k:\'CADASTROS\'">' +
         '<a class="cfg" href="#/cadastros/empresas" style="--cor:var(--c-empresa)" data-card="empresas"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg></span><div><b>Empresas</b><small>Empresas parceiras, contatos e vagas</small></div><span class="vai"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></a>' +

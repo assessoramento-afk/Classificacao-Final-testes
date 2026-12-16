@@ -126,6 +126,11 @@
     try { document.body.classList.toggle('menu-curto', localStorage.getItem('cf_menu_curto') === '1'); } catch (e) {}
     raiz.querySelector('#b-recolher').addEventListener('click', function () { var c = document.body.classList.toggle('menu-curto'); try { localStorage.setItem('cf_menu_curto', c ? '1' : '0'); } catch (e) {} this.textContent = c ? '»' : '« recolher'; });
     if (document.body.classList.contains('menu-curto')) raiz.querySelector('#b-recolher').textContent = '»';
+    // 4.32.4 · menu recolhido abre ao passar o mouse e fecha ao sair (com um pequeno atraso para não piscar)
+    var tHover = null;
+    lateral.addEventListener('mouseenter', function () { if (!document.body.classList.contains('menu-curto')) return; clearTimeout(tHover); tHover = setTimeout(function () { lateral.classList.add('aberto-hover'); }, 120); });
+    lateral.addEventListener('mouseleave', function () { clearTimeout(tHover); tHover = setTimeout(function () { lateral.classList.remove('aberto-hover'); }, 250); });
+    lateral.addEventListener('click', function (e) { if (e.target.closest('a[data-rota]')) lateral.classList.remove('aberto-hover'); });
 
     ligarMenu(raiz.querySelector('#b-usuario'), raiz.querySelector('#m-usuario'));
     raiz.querySelector('#b-tema2').addEventListener('click', function () { window.CF.tema.trocar(); });
