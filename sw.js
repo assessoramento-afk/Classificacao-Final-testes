@@ -4,7 +4,7 @@
    Os dados (Supabase) NUNCA são guardados aqui: só os arquivos do app.
    A cada versão nova, o nome do cache muda e o antigo é apagado.
    ===================================================================== */
-var VERSAO = 'cf-4.32.4';
+var VERSAO = 'cf-4.33.0';
 var ARQUIVOS = [
   './',
   'index.html',
@@ -52,6 +52,7 @@ var ARQUIVOS = [
   'js/views/qualidade.js',
   'js/views/configuracoes.js',
   'js/views/processos.js',
+  'js/views/voo.js',
   'js/views/agenda.js',
   'js/views/jovens.js',
   'js/views/avaliar.js',
