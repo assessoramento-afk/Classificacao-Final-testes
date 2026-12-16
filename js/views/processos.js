@@ -298,9 +298,7 @@
         (['andamento', 'revisao', 'liberado'].indexOf(p.situacao) >= 0 ? '<a class="btn btn-pri" href="#/processos/' + p.id + '/classificacao">🏆 Classificação</a>' : '') +
         (!ESC && ctx.perfil.perfil === 'admin' && ['andamento', 'revisao', 'liberado'].indexOf(p.situacao) >= 0 ? '<a class="btn" href="#/processos/' + p.id + '/revisao">' + ({ andamento: '📋 Enviar para revisão', revisao: '✅ Revisar e liberar', liberado: '🔓 Liberado · ver' }[p.situacao]) + '</a>' : '') +
         (admin && montagem ? '<button type="button" class="btn" id="p-editar">Editar</button><div class="iniciar-box"><button type="button" class="btn btn-pri btn-iniciar" id="p-iniciar"' + (falta.length ? ' disabled' : '') + '>Iniciar processo</button>' + (falta.length ? '<small>Falta: ' + esc(falta.join(' e ')) + '</small>' : '') + '</div>' : '') + '</div></header>' +
-      '<div class="etapas" role="list">' + etapas.map(function (x, i) {
-        return '<div role="listitem" class="' + (i < idxAtual ? 'feita' : (i === idxAtual ? 'atual' : '')) + '"' + (i === idxAtual ? ' aria-current="step"' : '') + '><b>' + (i + 1) + ' · ' + esc(x[1]) + '</b>' + esc(x[2]) + '</div>';
-      }).join('') + '</div>' +
+      '<div id="et6"></div>' +
       '<div class="grade grade-painel">' +
         '<section class="card bloco card-cor" style="--cor:var(--c-teste)"><span class="lbl">Testes</span><h2>' + testesProc.length + ' teste' + (testesProc.length === 1 ? '' : 's') + '</h2><p>' + esc(resumoAreas) + '</p>' +
           '<div class="bloco-botoes"><button type="button" class="btn btn-p" id="p-ver-testes">Ver testes</button>' + (admin && montagem ? '<button type="button" class="btn btn-p" id="p-aj-testes">Ajustar</button>' : '') + '</div></section>' +
@@ -331,6 +329,12 @@
       (admin && montagem ? '<div><button type="button" class="btn-link perigo" id="p-excluir">Excluir este processo</button></div>' : '');
     carregarLogos(area);
     var q = function (s) { return area.querySelector(s); };
+    if (window.CF.voo) {   // 4.33.0 · etapas do processo + plano de voo
+      (async function () {
+        var faltam = 0; try { ((await window.CF.sb.rpc('painel_notas_faltando')).data || []).forEach(function (f) { if (f.processo_id === p.id) faltam += +f.faltam || 0; }); } catch (x) {}
+        window.CF.voo.render(q('#et6'), { p: p, turmas: turmas, diasTurma: function (tid) { return diasDaTurma(ag, tid); }, jovensP: jovensP, incompletosJ: incompletosJ, testesProc: testesProc, faltam: faltam, admin: admin, ESC: ESC });
+      })();
+    }
     q('#p-ver-testes').addEventListener('click', function () { verTestes(p, testesProc, b); });
     if (q('#p-materiais')) q('#p-materiais').addEventListener('click', function () { verMateriais(p, e, testesProc, b, turmas, ag); });
     var recarregarPainel = function () { window.dispatchEvent(new HashChangeEvent('hashchange')); };

@@ -266,8 +266,40 @@
           '<section class="card fc-sec"><h2>Notas dos testes</h2>' + blocoTestes() + '</section>' +
           '<section class="card fc-sec"><h2>Observações dos avaliadores</h2>' + blocoObs() + '</section>';
       }
-      area.querySelector('#fc').innerHTML = topo + corpo;
+      area.querySelector('#fc').innerHTML = topo + corpo + (empresa ? '' : '<section class="card fc-sec" id="fc-set" hidden></section>');
       ligar();
+      if (!empresa) temposSetor(area.querySelector('#fc-set'));
+    }
+    // 4.33.0 · tempos por setor: quanto tempo o jovem levou em cada parte dos testes do tablet, comparado com a média do processo
+    async function temposSetor(box) {
+      var sbx = window.CF.sb; if (!box || !sbx) return;
+      function qq(p) { return p.then(function (r) { if (r && r.error) throw r.error; return r ? r.data : null; }); }
+      function mmss(x) { x = Math.round(x); return ('0' + Math.floor(x / 60)).slice(-2) + ':' + ('0' + x % 60).slice(-2); }
+      try {
+        var meus = (await qq(sbx.from('tablet_resultados').select('teste_id, versao, respostas').eq('participacao_id', partId))) || [];
+        meus = meus.filter(function (r) { return r.respostas && r.respostas._setores && Object.keys(r.respostas._setores).length; });
+        if (!meus.length) return;
+        var ids = lista.map(function (j) { return j.participacao_id; });
+        var todos = (await qq(sbx.from('tablet_resultados').select('participacao_id, teste_id, respostas').in('teste_id', meus.map(function (r) { return r.teste_id; })).in('participacao_id', ids))) || [];
+        var nomesT = {}; ((await qq(sbx.from('testes').select('id, nome').in('id', meus.map(function (r) { return r.teste_id; })))) || []).forEach(function (t) { nomesT[t.id] = t.nome; });
+        var html = '';
+        for (var i = 0; i < meus.length; i++) {
+          var r = meus[i], est = null;
+          try { est = ((await qq(sbx.from('teste_tablet_versoes').select('estrutura').eq('teste_id', r.teste_id).eq('versao', r.versao).maybeSingle())) || {}).estrutura; } catch (e) {}
+          var partes = (est && est.partes) || [], st0 = r.respostas._setores, med = {};
+          todos.filter(function (x) { return x.teste_id === r.teste_id && x.respostas && x.respostas._setores; }).forEach(function (x) {
+            Object.keys(x.respostas._setores).forEach(function (pi) { var z = x.respostas._setores[pi]; (med[pi] = med[pi] || []).push(Math.max(0, (z.fim - z.ini) / 1000)); }); });
+          var pis = Object.keys(st0).sort(function (a, b) { return a - b; });
+          html += '<div class="st-t"><b>' + esc(nomesT[r.teste_id] || 'Teste') + '</b><div class="st-g">' + pis.map(function (pi, k) {
+            var z = st0[pi], seg = Math.max(0, (z.fim - z.ini) / 1000), m = med[pi] || [], mm = m.length > 1 ? m.reduce(function (a, b) { return a + b; }, 0) / m.length : null;
+            var dif = mm == null ? null : seg - mm, cls = dif == null ? '' : dif < -0.15 * mm ? 'ok' : dif > 0.3 * mm ? 'al' : '';
+            var p = partes[pi] || {}, nome = p.titulo || p.nome || p.enunciado || ('parte ' + (+pi + 1));
+            return '<div class="st-c ' + cls + '"><b>' + mmss(seg) + '</b><small>Setor ' + (k + 1) + ' · ' + esc(String(nome).slice(0, 40)) + '</small><em>' + (dif == null ? 'sem média ainda' : Math.abs(dif) < 5 ? 'na média' : (dif < 0 ? '−' : '+') + mmss(Math.abs(dif)) + (dif < 0 ? ' mais rápido' : ' mais lento')) + '</em></div>';
+          }).join('') + '</div></div>';
+        }
+        box.hidden = false;
+        box.innerHTML = '<h2>⏱ Tempos por setor</h2><p class="dica">Tempo em cada parte dos testes do tablet, comparado com a média dos jovens deste processo. 🟢 bem mais rápido · 🟡 travou mais que a média.</p>' + html;
+      } catch (e) { /* sem tempos por setor (SQL ou dados antigos) */ }
     }
     /* ---------- Dados para o PDF e o Excel (mesmo formato) ---------- */
     async function dadosDocumento() {

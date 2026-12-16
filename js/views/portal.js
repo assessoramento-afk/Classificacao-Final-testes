@@ -266,7 +266,8 @@
   };
 
   async function listaEmpresa(area, ctx) {
-    area.innerHTML = '<header class="cabecalho"><div><h1>Resultados</h1><p class="dica">Processos seletivos do Projeto Gol Jovens Talentos liberados para a sua empresa.</p></div></header><div id="pt"><div class="girando" style="margin:30px auto"></div></div>';
+    area.innerHTML = '<header class="cabecalho"><div><h1>Resultados</h1><p class="dica">Processos seletivos do Projeto Gol Jovens Talentos liberados para a sua empresa.</p></div></header><div id="pt-voo"></div><div id="pt"><div class="girando" style="margin:30px auto"></div></div>';
+    if (window.CF.voo) window.CF.voo.portal(area.querySelector('#pt-voo'));   // 4.33.0 · processos em andamento: plano de voo (só leitura)
     var box = area.querySelector('#pt'), procs, acomp, cls = {};
     try {
       var r = await Promise.all([rpc('portal_processos'), rpc('acomp_listar', { p_proc: null })]);

@@ -27,6 +27,14 @@
       if ((jv.feitos || []).length) return { cor: '#2f9a5b', t: 'fora do tablet' };
       return { cor: '#c9c0bb', t: 'ainda não começou' };
     }
+    // 4.33.0 · telemetria: progresso do teste, saídas do app e jovem parado
+    function telem(x) {
+      var ra = x.rascunho, tb = x.tablet; if (!ra && !(tb && tb.fase === 'teste')) return '';
+      var f = (ra && ra.feitas) || (tb && tb.feitas) || 0, t = (ra && ra.total) || (tb && tb.total) || 0, pc = t ? Math.min(100, Math.round(f / t * 100)) : 0;
+      var parado = ra && ra.mudou_em ? (Date.now() - new Date(ra.mudou_em)) / 60000 : 0, sai = (ra && ra.saidas) || 0;
+      var st = sai > 0 ? ['r', 'saiu do app ' + sai + '×'] : parado >= 2 ? ['al', 'parado ' + Math.floor(parado) + ' min'] : ['', pc >= 100 ? '🏁 terminou' : 'ok'];
+      return '<div class="avv-tm"><i><em class="' + (pc >= 100 ? 'ok' : '') + '" style="width:' + pc + '%"></em></i><span>' + (t ? f + '/' + t : '—') + '</span><span class="s ' + st[0] + '">' + st[1] + '</span></div>';
+    }
     function desenhar() {
       if (!aberto) return;
       var d = dados || {}, sala = d.sala || {}, ts = d.testes || [], js = d.jovens || [], nomeT = {};
@@ -44,8 +52,10 @@
       });
       box.innerHTML = '<div class="avv-top"><div><b>' + esc((d.turma || {}).nome || 'Turma') + '</b> · ' + esc((d.turma || {}).empresa || '') + ' · ' + esc((d.turma || {}).vaga || '') + '</div><span class="avv-live"><i></i>AO VIVO</span></div>' +
         '<div class="avv-res">' + [['#2f9a5b', presentes, 'presentes'], ['#ee7330', fazendo, 'fazendo agora'], ['#2f6fd0', feitos, 'testes feitos'], ['#8a8486', js.length - presentes, 'faltam chegar']].map(function (k) { return '<div style="--c:' + k[0] + '"><b>' + k[1] + '</b><span>' + k[2] + '</span></div>'; }).join('') + '</div>' +
+        '<div class="avv-tlm">' + (function () { var at = js.filter(function (x) { var ra = x.rascunho; return ra && (ra.saidas > 0 || (ra.mudou_em && (Date.now() - new Date(ra.mudou_em)) >= 120000)); }).length, ter = js.filter(function (x) { var ra = x.rascunho; return ra && ra.total && ra.feitas >= ra.total; }).length;
+          return '<span style="background:color-mix(in srgb,#3FA66B 18%,transparent);color:#3FA66B">● ' + fazendo + ' fazendo</span>' + (at ? '<span style="background:color-mix(in srgb,#E9B500 22%,transparent);color:#c99a00">' + at + ' atenção</span>' : '') + (ter ? '<span style="background:var(--surface-2);color:var(--texto-2)">' + ter + ' terminaram</span>' : ''); })() + '</div>' +
         '<div class="avv-ctrl"><button type="button" class="btn' + (sala.pausada ? ' btn-pri' : '') + '" id="avv-pausa">' + (sala.pausada ? '▶ Retomar a sala' : '⏸ Pausar a sala') + '</button>' +
-          '<button type="button" class="btn" data-resumo-dia="' + turmaId + '">⬇ Resumo do dia (PDF)</button><button type="button" class="btn" data-guia-avaliador>Guia do avaliador</button>' + (etapa < ts.length ? '<button type="button" class="btn btn-pri" id="avv-etapa">Liberar etapa ' + (etapa + 1) + ' · ' + esc(ts[etapa].nome) + '</button>' : '<span class="dica">Todas as etapas liberadas.</span>') + '</div>' +
+          '<button type="button" class="btn" data-resumo-dia="' + turmaId + '">🏁 Relatório do dia (PDF)</button><button type="button" class="btn" data-guia-avaliador>Guia do avaliador</button>' + (etapa < ts.length ? '<button type="button" class="btn btn-pri" id="avv-etapa">Liberar etapa ' + (etapa + 1) + ' · ' + esc(ts[etapa].nome) + '</button>' : '<span class="dica">Todas as etapas liberadas.</span>') + '</div>' +
         (sala.pausada ? '<div class="avv-al r">⏸ Sala pausada desde ' + new Date(sala.pausada_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '. O tempo dos testes está parado.</div>' : '') +
         '<div class="avv-et"><b>Etapas</b><div>' + ts.map(function (t, i) { return '<span class="' + (i < etapa ? 'on' : 'lk') + '">' + (i < etapa ? '✓ ' : '🔒 ') + (i + 1) + ' · ' + esc(t.nome) + '</span>'; }).join('') +
           (sala.etapa != null && etapa < ts.length ? '<button type="button" class="avv-tudo" id="avv-todas">liberar todas</button>' : '') + '</div></div>' +
@@ -53,7 +63,7 @@
         '<div class="avv-lst">' + js.map(function (x) {
           var s = situacao(x), resta = s.fim ? (new Date(s.fim) - Date.now()) / 1000 : null;
           return '<button type="button" class="avv-j" data-pj="' + x.participacao_id + '" style="--c:' + s.cor + '"><span class="avv-av">' + esc(ini(x.nome)) + '</span><div><b>' + esc(x.nome) + (x.provisorio ? ' <em>provisório</em>' : '') + '</b><small>' +
-            (s.teste ? esc(nomeT[s.teste] || 'teste') + ' · ' : '') + esc(s.t) + (resta != null ? ' · faltam ' + mmss(resta) : '') + '</small><div class="avv-tg">' +
+            (s.teste ? esc(nomeT[s.teste] || 'teste') + ' · ' : '') + esc(s.t) + (resta != null ? ' · faltam ' + mmss(resta) : '') + '</small>' + telem(x) + '<div class="avv-tg">' +
             ts.map(function (t) { var feito = (x.feitos || []).indexOf(t.teste_id) >= 0, faz = s.teste === t.teste_id; return '<span class="' + (feito ? 'ok' : faz ? 'fz' : 'no') + '">' + (feito ? '✓ ' : faz ? '▶ ' : '○ ') + esc(t.nome) + '</span>'; }).join('') + '</div></div>' +
             (x.tablet ? '<span class="avv-tb">' + esc(String(x.tablet.etiqueta || x.tablet.nome || '').replace(/[^0-9A-Za-z]/g, '')) + '</span>' : '') + '</button>';
         }).join('') + '</div><p class="dica">Atualiza sozinho a cada 15 segundos. Os tablets recebem os comandos em até 15 segundos (com internet).</p>';

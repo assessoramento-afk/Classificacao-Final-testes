@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  var VERSAO_APP = '1.17.0';
+  var VERSAO_APP = '1.18.0';
   var SB = { url: 'https://nctyfeoifbuloihidabg.supabase.co', chave: 'sb_publishable_PPZ9u2KDQa9UjnWjVBa8fA_oexm1iHh' };
   var app = document.getElementById('app'), M = window.CF.testesMotor, esc = window.CF.ui.esc;
   var LOGO = 'img/gol_dark.png';
@@ -568,6 +568,10 @@
   function telaTeste(t, ret) {   // ret = teste interrompido que está sendo retomado
     var est = t.estrutura || {}, tempo = (est.tempo_min || 10) * 60, inicio = ret ? new Date(ret.inicio) : new Date(), fimTs = ret ? ret.fimTs : inicio.getTime() + tempo * 1000, acabou = false, saidas = ret ? (ret.saidas || []) : [], saiuEm = null;
     if (ret && ret.salvoEm) saidas.push({ de: ret.salvoEm, ate: new Date().toISOString(), motivo: 'app fechado' });
+    // 1.18.0 · tempos por setor: início e fim de cada parte do teste (vai junto com as respostas, em _setores)
+    var setores = (ret && ret.resp && ret.resp._setores) || (ret && ret.setores) || {};
+    function marcaSetor(ev) { var sec = ev.target && ev.target.closest && ev.target.closest('[data-parte]'); if (!sec) return; var pi = sec.getAttribute('data-parte'), agora = Date.now(); if (!setores[pi]) setores[pi] = { ini: agora, fim: agora }; else setores[pi].fim = agora; }
+    function respCom() { var r = ctl.respostas(); r._setores = setores; return r; }
     protecoes.ligar();
     avisarEstado({ fase: 'teste', participacao_id: E.jovem && E.jovem.participacao_id, teste_id: t.id, inicio: inicio.toISOString(), fim_previsto: new Date(fimTs).toISOString() });
     emTeste = true; if (paisagem(est)) { document.body.classList.add('pede-paisagem'); try { screen.orientation.lock('landscape').catch(function () {}); } catch (e) {} }
@@ -588,7 +592,7 @@
       if (E.demo || !E.chave || !online() || !E.jovem) return;
       if (!encerrar && Date.now() - ultCopia < 30000) return; ultCopia = Date.now();
       rpc('tablet_rascunho_salvar', { p_chave: E.chave, p_participacao: E.jovem.participacao_id, p_teste: t.id, p_encerrar: !!encerrar,
-        p_dados: { respostas: ctl.respostas(), inicio: inicio.toISOString(), fim_previsto: new Date(fimTs).toISOString(), feitas: itens ? respondidas() : 0, total: itens ? itens.length : 0, saidas: saidas.length } })
+        p_dados: { respostas: respCom(), inicio: inicio.toISOString(), fim_previsto: new Date(fimTs).toISOString(), feitas: itens ? respondidas() : 0, total: itens ? itens.length : 0, saidas: saidas.length } })
         .then(function (r) { if (r && r.dono === false && !acabou) continuadoEmOutro(); }).catch(function () {});
     }
     function continuadoEmOutro() {
@@ -613,7 +617,7 @@
         }); });
       }, cam);
     };
-    function guardar() { copiaServidor(false); if (acabou) return; kv.gravar('andamento', { demo: E.demo, jovem: E.jovem, teste_id: t.id, versao: t.versao, inicio: inicio.toISOString(), fimTs: fimTs, saidas: saidas, resp: ctl.respostas(), salvoEm: new Date().toISOString() }).catch(function () {}); }
+    function guardar() { copiaServidor(false); if (acabou) return; kv.gravar('andamento', { demo: E.demo, jovem: E.jovem, teste_id: t.id, versao: t.versao, inicio: inicio.toISOString(), fimTs: fimTs, saidas: saidas, resp: ctl.respostas(), salvoEm: new Date().toISOString(), setores: setores }).catch(function () {}); }
     guardar(); var guarda = setInterval(guardar, 15000);
     var itens = [].slice.call(app.querySelectorAll('#mi tr[data-l], #mi .tm-bloco, #mi [data-item]'));
     function respondidas() {
@@ -629,8 +633,8 @@
       var r = ctl.respostas();
       itens.forEach(function (x, i) { var feito = x.hasAttribute('data-item') ? x.classList.contains('feito') : x.matches('tr') ? x.querySelector('.tm-ops .on') : x.querySelector('.tm-cmp .on'); var b = nav.querySelector('[data-n="' + i + '"]'); if (b) b.classList.toggle('ok', !!feito); });
     }
-    document.getElementById('mi').addEventListener('click', function () { setTimeout(function () { contar(); guardar(); }, 0); });
-    var tDig = null; document.getElementById('mi').addEventListener('input', function () { clearTimeout(tDig); tDig = setTimeout(function () { contar(); guardar(); }, 250); });
+    document.getElementById('mi').addEventListener('click', function (ev) { marcaSetor(ev); setTimeout(function () { contar(); guardar(); }, 0); });
+    var tDig = null; document.getElementById('mi').addEventListener('input', function (ev) { marcaSetor(ev); clearTimeout(tDig); tDig = setTimeout(function () { contar(); guardar(); }, 250); });
     document.getElementById('nav').addEventListener('click', function (e) { var b = e.target.closest('[data-n]'); if (b) (function (it) { var sec = it.closest('.tm-parte'); if (sec && sec.hidden) { var ab = document.querySelector('.tm-aba[data-aba="' + sec.getAttribute('data-parte') + '"]'); if (ab) ab.click(); } return it; })(itens[+b.getAttribute('data-n')]).scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     document.getElementById('maior').addEventListener('click', function () { document.body.classList.toggle('grande'); });
     document.getElementById('ouvir').addEventListener('click', function () { try { speechSynthesis.cancel(); var qe = document.querySelector('#mi .tm-q.atual') || document.querySelector('#mi .tm-q:not(.feito)'); var txt = qe ? qe.innerText.replace(/\n+/g, '. ') : (est.instrucoes || t.nome); var u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-BR'; speechSynthesis.speak(u); } catch (e) {} });
@@ -662,7 +666,7 @@
       if (acabou) return; acabou = true; clearInterval(tick); clearInterval(guarda); document.removeEventListener('visibilitychange', saiu); emTeste = false; protecoes.desligar();
       var tr = document.createElement('div'); tr.className = 'trava'; tr.textContent = porTempo ? '⏱ Tempo encerrado' : 'Salvando…'; document.body.appendChild(tr);
       var c = ctl.corrigir(), fim = new Date();
-      var res = { uid: uid(), participacao_id: E.jovem.participacao_id, teste_id: t.id, versao: t.versao, respostas: ctl.respostas(), pontos: c.pontos, total: c.total, nota: c.nota,
+      var res = { uid: uid(), participacao_id: E.jovem.participacao_id, teste_id: t.id, versao: t.versao, respostas: respCom(), pontos: c.pontos, total: c.total, nota: c.nota,
         inicio: inicio.toISOString(), fim: fim.toISOString(), tempo_seg: Math.round((fim - inicio) / 1000), por_tempo: !!porTempo, saidas: saidas,
         desvio_ms: E.desvio == null ? null : Math.round(E.desvio), jovem_nome: E.jovem.nome, teste_nome: t.nome, refazer_motivo: E.refazer && E.refazer.teste === t.id ? E.refazer.motivo : null, autorizado_por: E.refazer && E.refazer.teste === t.id ? E.refazer.por : null };
       if (E.refazer && E.refazer.teste === t.id) E.refazer = null;

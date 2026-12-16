@@ -20,7 +20,7 @@
     var P = window.CF.pdf, doc = await P.novo(), W = 210, M = 14, y = 16, tu = d.turma || {}, ts = d.testes || [], js = d.jovens || [];
     function linha(txt, x, yy, peso, tam, cor) { doc.setFont('P', peso || 'normal'); doc.setFontSize(tam || 9); doc.setTextColor.apply(doc, cor || [35, 31, 31]); doc.text(String(txt), x, yy); }
     function quebra(alt) { if (y + (alt || 6) > 282) { doc.addPage(); y = 16; } }
-    linha('Resumo do dia · ' + (tu.nome || 'Turma'), M, y, 'bold', 15); doc.setFont('P', 'normal'); doc.setFontSize(8); doc.setTextColor(122, 112, 108); doc.text('Projeto Gol Jovens Talentos', W - M, y - 2, { align: 'right' });
+    linha('Relatório pós-corrida · ' + (tu.nome || 'Turma'), M, y, 'bold', 15); doc.setFont('P', 'normal'); doc.setFontSize(8); doc.setTextColor(122, 112, 108); doc.text('Projeto Gol Jovens Talentos', W - M, y - 2, { align: 'right' });
     y += 6; var hr = d.horario || {}; linha((tu.empresa || '') + ' · ' + (tu.vaga || '') + ' · ' + dataBR(d.dia) + (hr.inicio ? ' · ' + String(hr.inicio).slice(0, 5) + ' – ' + String(hr.fim || '').slice(0, 5) : ''), M, y, 'normal', 9, [106, 96, 92]);
     y += 3; doc.setDrawColor(238, 115, 48); doc.setLineWidth(0.9); doc.line(M, y, W - M, y); y += 7;
     var presentes = js.filter(function (j) { return j.presente === true; }).length, feitos = js.reduce(function (a, j) { return a + (j.resultados || []).length; }, 0);
@@ -45,7 +45,7 @@
         linha(r ? (r.situacao === 'conflito' ? 'conflito' : (r.nota == null ? 'feito' : 'nota ' + r.nota)) : '—', cols[3 + i] - 20, y, 'normal', 7.5, r ? (r.situacao === 'conflito' ? [168, 58, 54] : [47, 122, 76]) : [154, 143, 138]); });
       y += 5;
     });
-    y += 4; quebra(12); linha('OCORRÊNCIAS', M, y, 'bold', 9, [217, 99, 31]); y += 5;
+    y += 4; quebra(12); linha('OCORRÊNCIAS (PIT STOPS)', M, y, 'bold', 9, [217, 99, 31]); y += 5;
     var oc = d.ocorrencias || [];
     if (!oc.length) { linha('Nenhuma ocorrência registrada pelos tablets.', M, y, 'normal', 8, [106, 96, 92]); y += 5; }
     oc.forEach(function (o) { quebra(6); linha(hora(o.em), M, y, 'bold', 7.5); var t = (ACOES[o.acao] || o.acao) + (o.detalhe ? ' · ' + o.detalhe : '') + (o.tablet ? ' · ' + o.tablet : '') + (o.por ? ' · ' + o.por : '');

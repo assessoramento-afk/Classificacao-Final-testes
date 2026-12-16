@@ -47,8 +47,13 @@
       talvez(q(sb.from('tablets').select('id, nome, etiqueta, ativo, ligado_em, estado, estado_em, versao_app').order('nome'))),
       talvez(q(sb.rpc('painel_notas_faltando'))),
       talvez(q(sb.from('participacoes').select('id, turma_id, processo_id'))),
-      talvez(q(sb.from('jovens').select('id').eq('provisorio', true)))
+      talvez(q(sb.from('jovens').select('id').eq('provisorio', true))),
+      window.CF.voo ? window.CF.voo.atrasadas() : Promise.resolve([]),
+      talvez(q(sb.from('tablet_listas_portaria').select('id, empresa, situacao').eq('situacao', 'montagem'))),
+      admin ? talvez(window.CF.dados.pessoas.listar()) : Promise.resolve([]),
+      talvez(q(sb.from('agenda_especiais').select('tipo, data_ini, titulo')))
     ]);
+    var atrE = r[11] || [], listasP = r[12] || [], pessoasP = (r[13] || []).filter(function (x) { return !x.aprovado && x.ativo; }), esps = r[14] || [];
     var ag = r[0] || { dias: [], turmas: [], processos: [], empresas: [] }, ga = r[1] || [], eq = r[2] || [], ac = r[3] || [], conf = r[4] || [], fotos = r[5] || [], corr = r[6] || [];
     var tabs = r[7], falt = r[8] || [], parts = r[9] || [], prov = r[10] || [];
     var nomesUso = {};
@@ -74,9 +79,9 @@
       // pendências
       var pend = [];
       var cf = conf.filter(function (c) { var p = parts.filter(function (y) { return y.id === c.participacao_id; })[0]; return !p || okEmp(p.processo_id); });
-      if (cf.length) pend.push({ n: cf.length, cor: '#D9534F', t: 'Conflitos do tablet', s: 'O mesmo teste chegou de mais de um tablet ou já tinha nota lançada', h: '#/tablets', b: 'Resolver' });
+      if (cf.length) pend.push({ pr: 'cr', n: cf.length, cor: '#D9534F', t: 'Conflitos do tablet', s: 'O mesmo teste chegou de mais de um tablet ou já tinha nota lançada', h: '#/tablets', b: 'Resolver' });
       (ag.processos || []).filter(function (p) { return p.situacao === 'revisao' && okEmp(p.id) && p.revisao_em && (Date.now() - new Date(p.revisao_em)) > 3 * 864e5; }).forEach(function (p) {
-        pend.push({ n: Math.floor((Date.now() - new Date(p.revisao_em)) / 864e5), un: 'dias', cor: '#D9534F', t: 'Processo parado em revisão', s: emp(p.empresa_id) + ' · ' + (p.vaga || ''), h: '#/processos/' + p.id, b: 'Abrir' });
+        pend.push({ pr: 'cr', n: Math.floor((Date.now() - new Date(p.revisao_em)) / 864e5), un: 'dias', cor: '#D9534F', t: 'Processo parado em revisão', s: emp(p.empresa_id) + ' · ' + (p.vaga || ''), h: '#/processos/' + p.id, b: 'Abrir' });
       });
       falt.filter(function (f) { return okEmp(f.processo_id); }).forEach(function (f) {
         var t = (ag.turmas || []).filter(function (x) { return x.id === f.turma_id; })[0] || {};
@@ -85,7 +90,24 @@
       if (fotos.length) pend.push({ n: fotos.length, cor: '#e0a100', t: 'Fotos para aprovar', s: 'Tiradas pelos tablets', h: '#/tablets', b: 'Ver' });
       if (prov.length) pend.push({ n: prov.length, cor: '#8b6fd6', t: 'Cadastros provisórios para completar', s: 'Jovens cadastrados no tablet pelo avaliador (sem cadastro)', h: '#/cadastros/jovens', b: 'Completar' });
       if (corr.length) pend.push({ n: corr.length, cor: '#8b6fd6', t: 'Pedidos de correção de cadastro', s: 'Jovens marcaram algo errado no tablet', h: '#/cadastros/jovens', b: 'Corrigir' });
-      var urg = pend.filter(function (x) { return x.cor === '#D9534F'; }).length, nPend = pend.length;
+      // 4.33.0 · torre de controle: novos avisos, por prioridade (crítico · atenção · informativo)
+      (tabs || []).filter(function (x) { return x.ativo && x.estado && x.estado.fase && x.estado.fase !== 'livre' && (Date.now() - new Date(x.estado_em || 0)) >= 30 * 60000; }).forEach(function (x) {
+        var hs = Math.floor((Date.now() - new Date(x.estado_em)) / 36e5);
+        pend.push({ pr: 'cr', n: hs || '!', cor: '#D9534F', t: String(x.nome || 'Tablet') + ' sem enviar' + (hs ? ' há ' + hs + ' h' : ''), s: 'Estava com um jovem em teste · confira se tem resultado guardado no aparelho', h: '#/tablets', b: 'Ver tablet' }); });
+      atrE.filter(function (a2) { return okEmp(a2.processo_id) && ['montagem', 'andamento', 'revisao'].indexOf(proc(a2.processo_id).situacao) >= 0; }).forEach(function (a2) {
+        pend.push({ pr: 'at', n: a2.dias, un: 'dias', cor: '#e0a100', t: 'Etapa atrasada · ' + a2.etapa, s: emp(proc(a2.processo_id).empresa_id) + ' · prevista para ' + a2.prevista.slice(8, 10) + '/' + a2.prevista.slice(5, 7), h: '#/processos/' + a2.processo_id, b: 'Abrir' }); });
+      if (listasP.length) pend.push({ pr: 'at', n: listasP.length, cor: '#e0a100', t: 'Lista para portaria não registrada', s: listasP.map(function (x) { return x.empresa || 'sem empresa'; }).slice(0, 2).join(' · '), h: '#/tablets', b: 'Montar' });
+      if (pessoasP.length) pend.push({ pr: 'at', n: pessoasP.length, cor: '#e0a100', t: 'Cadastros aguardando aprovação', s: 'Pessoas que pediram acesso ao sistema', h: '#/cadastros/avaliadores', b: 'Conferir' });
+      var vApp = (window.CF_CONFIG || {}).versaoAppTablet, desat = vApp ? (tabs || []).filter(function (x) { return x.ativo && x.versao_app && x.versao_app !== vApp; }) : [];
+      if (desat.length) pend.push({ pr: 'in', n: desat.length, cor: '#8a8486', t: desat.length + ' tablet(s) com app desatualizado', s: desat.slice(0, 3).map(function (x) { return x.nome; }).join(', ') + ' · atual v' + vApp, h: '#/tablets', b: 'Ver' });
+      var em7 = iso(new Date(Date.now() + 7 * 864e5));
+      esps.filter(function (e2) { var d0 = String(e2.data_ini).slice(0, 10); return e2.tipo === 'feriado' && d0 >= h && d0 <= em7; }).forEach(function (e2) {
+        pend.push({ pr: 'in', n: '📅', cor: '#8a8486', t: 'Feriado nos próximos dias', s: String(e2.data_ini).slice(8, 10) + '/' + String(e2.data_ini).slice(5, 7) + ' · ' + e2.titulo, h: '#/agenda', b: 'Agenda' }); });
+      pend.forEach(function (x) { if (!x.pr) x.pr = x.cor === '#D9534F' ? 'cr' : x.cor === '#8a8486' ? 'in' : 'at'; });
+      var PRI = { cr: ['CRÍTICO', '#D9534F'], at: ['ATENÇÃO', '#E9B500'], in: ['INFORMATIVO', '#8a8486'] };
+      var nCr = pend.filter(function (x) { return x.pr === 'cr'; }).length;
+      try { var lp = document.querySelector('.menu a[data-rota="painel"]'), bd = lp && lp.querySelector('.badge-menu'); if (lp) { if (nCr) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge-menu'; lp.appendChild(bd); } bd.textContent = nCr; bd.title = nCr + ' aviso(s) crítico(s) na torre de controle'; } else if (bd) bd.remove(); } } catch (e3) {}
+      var urg = nCr, nPend = pend.length;
       // acompanhamentos
       var atr = {}, ven = {};
       ac.forEach(function (a) {
@@ -112,8 +134,12 @@
           kp('#e0a100', nAtr, 'acompanhamentos atrasados', Object.keys(atr).map(function (k) { return atr[k].n + ' de ' + atr[k].m + ' meses'; }).slice(0, 2).join(' · ') || 'tudo em dia') +
           kp('#2f6fd0', tabs ? tbUso.length : '—', 'tablets em uso agora', tabs ? (tbSem.length + ' sem sinal') : 'sem acesso aos tablets') + '</div>' +
         '<div class="pc-gr"><div>' +
-          '<section class="pc-card"><h3>Precisa de atenção <span>toque para resolver</span></h3>' + (pend.length ? pend.map(function (x) {
-            return '<a class="pc-it" href="' + x.h + '" style="--c:' + x.cor + '"><span class="pc-n">' + x.n + '</span><div><b>' + esc(x.t) + (x.un ? ' há ' + x.n + ' ' + x.un : '') + '</b><small>' + esc(x.s) + '</small></div><span class="pc-vai">' + x.b + ' ›</span></a>'; }).join('') : '<p class="pc-ok">✓ Nada pendente agora.</p>') + '</section>' +
+          '<section class="pc-card torre"><h3>🛫 Torre de controle <span>' + nPend + ' aviso' + (nPend === 1 ? '' : 's') + (nCr ? ' · <b class="tc-cr">' + nCr + ' crítico' + (nCr > 1 ? 's' : '') + '</b>' : '') + '</span></h3>' +
+            (pend.length ? '<div class="tc-f">' + [['', 'Todos', nPend], ['cr', 'Críticos', nCr], ['at', 'Atenção', pend.filter(function (x) { return x.pr === 'at'; }).length], ['in', 'Informativos', pend.filter(function (x) { return x.pr === 'in'; }).length]].map(function (o) { return '<button type="button" class="pt-chip' + ((st.tc || '') === o[0] ? ' on' : '') + '" data-tc="' + o[0] + '">' + o[1] + ' · ' + o[2] + '</button>'; }).join('') + '</div>' +
+              ['cr', 'at', 'in'].filter(function (k) { return (!st.tc || st.tc === k) && pend.some(function (x) { return x.pr === k; }); }).map(function (k) {
+                return '<div class="tc-g" style="--c:' + PRI[k][1] + '"><i></i>' + PRI[k][0] + '</div>' + pend.filter(function (x) { return x.pr === k; }).map(function (x) {
+                  return '<a class="pc-it tc-' + k + '" href="' + x.h + '" style="--c:' + PRI[k][1] + '"><span class="pc-n">' + x.n + '</span><div><b>' + esc(x.t) + (x.un ? ' há ' + x.n + ' ' + x.un : '') + '</b><small>' + esc(x.s) + '</small></div><span class="pc-vai">' + x.b + ' ›</span></a>'; }).join(''); }).join('')
+              : '<p class="pc-ok">✓ Céu limpo: nenhum aviso agora.</p>') + '</section>' +
           (admin ? '<section class="pc-card"><h3>Prazos de acompanhamento <span>empresas informam a situação do jovem</span></h3>' +
             (Object.keys(atr).length + Object.keys(ven).length ? Object.keys(atr).map(function (k) { var x = atr[k]; return '<a class="pc-it" href="#/acompanhamento" style="--c:#D9534F"><span class="pc-n">' + x.n + '</span><div><b>' + x.m + ' meses · atrasado</b><small>' + esc(emp(x.e)) + ' · prazo encerrou em ' + dataBR(x.lim) + '</small></div><span class="pc-vai">Cobrar ›</span></a>'; }).join('') +
               Object.keys(ven).map(function (k) { var x = ven[k]; return '<a class="pc-it" href="#/acompanhamento" style="--c:#e0a100"><span class="pc-n">' + x.n + '</span><div><b>' + x.m + ' meses · vence em breve</b><small>' + esc(emp(x.e)) + ' · ' + dataBR(x.v) + '</small></div><span class="pc-vai">Ver ›</span></a>'; }).join('')
@@ -134,6 +160,7 @@
             '<div class="pc-leg"><span><i style="background:#3FA66B"></i>em uso</span><span><i style="background:#8a8486"></i>livre</span><span><i style="background:#D9534F"></i>sem sinal (abra o app para atualizar)</span></div></section>' : '') +
         '</div></div>';
       contar();
+      box.querySelectorAll('[data-tc]').forEach(function (b) { b.addEventListener('click', function () { st.tc = b.getAttribute('data-tc'); desenhar(); }); });
       box.querySelectorAll('[data-per]').forEach(function (b) { b.addEventListener('click', function () { st.per = b.getAttribute('data-per'); try { localStorage.setItem('cf_pc_per', st.per); } catch (e) {} desenhar(); }); });
       box.querySelector('#pc-emp').addEventListener('change', function () { st.emp = this.value; desenhar(); });
       box.querySelector('#pc-pdf').addEventListener('click', function () { relatorio(pend, turmas, atr, nAtr, tbUso.length); });
