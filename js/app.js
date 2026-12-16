@@ -11,10 +11,35 @@
   // Menu de cada perfil: [rota, texto, ícone]
   var esc = ui.esc;
   var MENUS = {
-    admin: [['painel', 'Painéis', 'graficos'], ['cadastros', 'Cadastros', 'cadastros'], ['escolas', 'Profiling Escolas', 'escola'], ['processos', 'Profiling Empresas', 'processos'], ['acompanhamento', 'Acompanhamento', 'acomp'], ['agenda', 'Agenda', 'agenda'], ['banco', 'Banco de testes', 'banco'], ['tablets', 'Tablets', 'tablet'], ['config', 'Configurações', 'config']],
+    admin: [['painel', 'Painéis', 'graficos'], ['processos', 'Profiling Empresas', 'processos'], ['escolas', 'Profiling Escolas', 'escola'], ['acompanhamento', 'Acompanhamento', 'acomp'], ['agenda', 'Agenda', 'agenda'], ['cadastros', 'Cadastros', 'cadastros'], ['banco', 'Banco de testes', 'banco'], ['tablets', 'Tablets', 'tablet'], ['config', 'Configurações', 'config']],
     avaliador: [['escolas', 'Profiling Escolas', 'escola'], ['processos', 'Profiling Empresas', 'processos'], ['painel', 'Painéis', 'graficos'], ['agenda', 'Agenda', 'agenda'], ['banco', 'Banco de testes', 'banco']],
     empresa: [['portal', 'Resultados', 'portal'], ['aprovados', 'Jovens aprovados', 'acomp']]
   };
+
+  // 4.32.0 · menu em grupos (Principal · Operação · Sistema) e barra embaixo no celular
+  var GRUPOS = [['principal', 'Principal', ['painel', 'processos', 'escolas', 'acompanhamento', 'agenda', 'portal', 'aprovados']], ['operacao', 'Operação', ['cadastros', 'banco', 'tablets']], ['sistema', 'Sistema', ['config']]];
+  function grupoDe(r) { var g = GRUPOS.filter(function (x) { return x[2].indexOf(r) >= 0; })[0]; return g ? g[1] : ''; }
+  var CURTO = { painel: 'Painéis', processos: 'Empresas', escolas: 'Escolas', acompanhamento: 'Acomp.', cadastros: 'Cadastros', banco: 'Banco', tablets: 'Tablets', config: 'Config.', portal: 'Resultados', aprovados: 'Aprovados', agenda: 'Agenda' };
+  function menuHTML(menu) {
+    var usados = {}, h = '';
+    GRUPOS.forEach(function (g) {
+      var its = menu.filter(function (m) { return g[2].indexOf(m[0]) >= 0; }); if (!its.length) return;
+      its.forEach(function (m) { usados[m[0]] = 1; });
+      h += '<div class="menu-g" data-grupo="' + g[0] + '">' + (menu.length > 4 ? '<span class="menu-gt">' + esc(g[1]) + '</span>' : '') + its.map(linkMenu).join('') + '</div>';
+    });
+    var resto = menu.filter(function (m) { return !usados[m[0]]; });
+    if (resto.length) h += '<div class="menu-g">' + resto.map(linkMenu).join('') + '</div>';
+    return h;
+  }
+  function linkMenu(m) { return '<a href="#/' + m[0] + '" data-rota="' + m[0] + '" title="' + esc(m[1]) + '">' + ui.icone(m[2], 18) + '<span>' + esc(m[1]) + '</span>' + (m[0] === 'tablets' ? '<em class="menu-sel" id="menu-tb-ped" hidden></em>' : '') + '</a>'; }
+  function barraHTML(menu) {   // celular: 4 atalhos + Mais (abre o menu completo)
+    var pref = ['painel', 'processos', 'escolas', 'tablets', 'portal', 'aprovados', 'acompanhamento', 'banco'], its = [];
+    pref.forEach(function (r) { var m = menu.filter(function (x) { return x[0] === r; })[0]; if (m && its.length < 4) its.push(m); });
+    menu.forEach(function (m) { if (its.length < 4 && its.indexOf(m) < 0) its.push(m); });
+    return '<nav class="barra-cel" aria-label="Atalhos">' + its.map(function (m) { return '<a href="#/' + m[0] + '" data-rota="' + m[0] + '">' + ui.icone(m[2], 21) + '<span>' + esc(CURTO[m[0]] || m[1]) + '</span></a>'; }).join('') +
+      (menu.length > its.length ? '<button type="button" id="b-mais">' + ui.icone('menu', 21) + '<span>Mais</span></button>' : '') + '</nav>';
+  }
+  function ajustarGrupos(raiz) { (raiz || document).querySelectorAll('.menu-g').forEach(function (g) { g.hidden = ![].some.call(g.querySelectorAll('a[data-rota]'), function (a) { return !a.hidden; }); }); }
 
   var estado = { sessao: null, perfil: null, emRecuperacao: false, carregandoPerfil: null };
 
@@ -53,15 +78,13 @@
         '<aside class="lateral" id="lateral" aria-label="Menu">' +
           '<div class="lateral-marca">' + ui.logo('kolping', 'k', 'Kolping Estadual São Paulo') +
           '<div class="lateral-prog">' + ui.logo('gol', '', 'Projeto Gol Jovens Talentos') + '<div><b>' + esc(C.nomeSistema) + '</b><small>' + esc(C.programa) + '</small></div></div></div>' +
-          '<nav class="menu">' + menu.map(function (m) {
-            return '<a href="#/' + m[0] + '" data-rota="' + m[0] + '">' + ui.icone(m[2], 18) + '<span>' + esc(m[1]) + '</span>' + (m[0] === 'tablets' ? '<em class="menu-sel" id="menu-tb-ped" hidden></em>' : '') + '</a>';
-          }).join('') + '</nav>' +
-          '<div class="lateral-versao">Versão ' + esc(C.versao) + '</div>' +
+          '<nav class="menu">' + menuHTML(menu) + '</nav>' +
+          '<div class="lateral-versao"><span>Versão ' + esc(C.versao) + '</span><button type="button" id="b-recolher" class="btn-recolher" title="Recolher ou abrir o menu">« recolher</button></div>' +
         '</aside>' +
         '<div class="principal">' +
           '<header class="topo">' +
             '<div class="topo-esq"><button type="button" class="btn-menu" id="b-menu" aria-label="Abrir menu" aria-expanded="false">' + ui.icone('menu', 20) + '</button>' +
-            '<span class="topo-titulo" id="topo-titulo"></span></div>' +
+            '<span class="topo-titulo"><small id="topo-grupo"></small><b id="topo-titulo"></b></span></div>' +
             '<div class="topo-dir">' +
               '<span id="conexao"></span>' +
               '<div class="flutuante"><button type="button" class="usuario-btn" id="b-usuario" aria-haspopup="true" aria-expanded="false">' +
@@ -71,7 +94,7 @@
           '</header>' +
           '<div id="faixa-manut" class="faixa-manut oculto" role="status"></div>' +
           '<main class="conteudo" id="conteudo" tabindex="-1"></main>' +
-        '</div>' +
+        '</div>' + barraHTML(menu) +
       '</div>';
 
     atualizarUsuario();
@@ -99,6 +122,10 @@
       var f = document.createElement('div'); f.className = 'fundo-menu'; f.addEventListener('click', fecharMenu); document.body.appendChild(f);
     });
     lateral.addEventListener('click', function (e) { if (e.target.closest('a')) fecharMenu(); });
+    var bm = raiz.querySelector('#b-mais'); if (bm) bm.addEventListener('click', function () { bMenu.click(); });
+    try { document.body.classList.toggle('menu-curto', localStorage.getItem('cf_menu_curto') === '1'); } catch (e) {}
+    raiz.querySelector('#b-recolher').addEventListener('click', function () { var c = document.body.classList.toggle('menu-curto'); try { localStorage.setItem('cf_menu_curto', c ? '1' : '0'); } catch (e) {} this.textContent = c ? '»' : '« recolher'; });
+    if (document.body.classList.contains('menu-curto')) raiz.querySelector('#b-recolher').textContent = '»';
 
     ligarMenu(raiz.querySelector('#b-usuario'), raiz.querySelector('#m-usuario'));
     raiz.querySelector('#b-tema2').addEventListener('click', function () { window.CF.tema.trocar(); });
@@ -107,7 +134,7 @@
 
     navegar();
     // permissões: esconde o que a pessoa não pode usar e, se a tela atual não for permitida, volta para uma que seja
-    if (window.CF.perm) window.CF.perm.carregar(p).then(function () { window.CF.perm.aplicarMenu(raiz); if (!window.CF.perm.rotaPermitida(rotaAtual())) navegar(); });
+    if (window.CF.perm) window.CF.perm.carregar(p).then(function () { window.CF.perm.aplicarMenu(raiz); ajustarGrupos(raiz); raiz.querySelectorAll('.barra-cel a[data-rota]').forEach(function (a) { a.hidden = !window.CF.perm.rotaPermitida(a.getAttribute('data-rota')); }); if (!window.CF.perm.rotaPermitida(rotaAtual())) navegar(); });
   }
 
   function atualizarUsuario() {
@@ -207,6 +234,8 @@
     var item = (MENUS[p.perfil] || []).filter(function (m) { return m[0] === rota; })[0];
     var tituloTela = item ? item[1] : ({ envios: 'Central de envios', avaliar: 'Avaliar', conta: 'Minha conta' }[rota] || 'Minha conta');
     document.getElementById('topo-titulo').textContent = tituloTela;
+    var tg = document.getElementById('topo-grupo'); if (tg) tg.textContent = grupoDe(rota) ? grupoDe(rota) + ' ›' : '';
+    raiz.querySelectorAll('.barra-cel a').forEach(function (a) { if (a.getAttribute('data-rota') === rota) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = tituloTela + ' · ' + C.nomeSistema;
     var tela = window.CF.telas[rota];
     // Sem internet, só o Avaliar (turmas baixadas) funciona: as outras telas mostram um aviso em vez de números zerados
