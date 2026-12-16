@@ -27,6 +27,7 @@
     if (p.tipo === 'memoria') return (p.pessoas || []).length * (p.campos || []).length;
     if (p.tipo === 'ordem') return (p.itens || []).length;
     if (p.tipo === 'agrupar') return (p.itens || []).length;
+    if (p.tipo === 'missao') return (p.questoes || []).length;
     return 0;
   }
   function corrigirParte(p, r) {   // r = respostas desta parte
@@ -44,6 +45,7 @@
       if (!algo) return a;   // linha que o jovem nem começou não ganha ponto (nem nos campos que podem ficar vazios)
       return a + (p.auto_num && algo ? 1 : 0) + ed.filter(function (c) { return celulaCerta(p, c, rr[c.chave], (l.gabarito || {})[c.chave]); }).reduce(function (b, c) { return b + num(c.pontos == null ? 1 : c.pontos); }, 0);
     }, 0);
+    if (p.tipo === 'missao') { var rm = (r && r.r) || {}; return (p.questoes || []).reduce(function (a, q, i) { return a + (rm[i] != null && +rm[i] === +q.correta ? 1 : 0); }, 0); }
     if (p.tipo === 'escolha') return (p.questoes || []).reduce(function (a, q, i) { return a + (r[i] != null && +r[i] === +q.correta ? num(q.pontos == null ? 1 : q.pontos) : 0); }, 0);
     if (p.tipo === 'marcar') {
       var ac = 0, er = 0;
@@ -237,6 +239,127 @@
     fecha();
     return h;
   }
+  /* ================= 1.17.0 · tipo "missao" (jogo de logística) =================
+     Uma questão por vez: o jovem toca numa opção (fica laranja), confirma e não volta.
+     Depois de confirmar, só aparece a animação do veículo saindo ("Carga enviada!").
+     Nunca mostra se acertou. Respostas: resp[parte] = { r: { questão: opção }, t: { questão: segundos } }.
+     Modos: "cartao" (bilhetes a, b, c, d), "mapa" (rotas coloridas) e "cenario" (tocar no local da cidade). */
+  var MS_LOC = { aeroporto: ['✈', 'Aeroporto'], estacao: ['🚆', 'Estação de trem'], rodoviaria: ['🚚', 'Rodoviária'], porto: ['🚢', 'Porto'] };
+  var MS_COR = { azul: '#2f6fd0', verde: '#3FA66B', amarela: '#E9B500', vermelha: '#D9534F' };
+  function msCena(q, sel) {
+    var ops = q.opcoes || [];
+    function lugar(id) { return ops.map(function (o, j) { return o.local === id ? j : -1; }).filter(function (j) { return j >= 0; }); }
+    function g(id, x, y, w, h, desenho) {
+      var js = lugar(id), on = js.indexOf(sel) >= 0, off = !js.length || js.every(function (j) { return ops[j].off; });
+      return '<g class="ms-lg' + (on ? ' on' : '') + (off ? ' off' : '') + '" data-loc="' + id + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="16" class="ms-lr"/>' + desenho +
+        '<text x="' + (x + 12) + '" y="' + (y + 24) + '" class="ms-lt">' + MS_LOC[id][0] + ' ' + MS_LOC[id][1] + (off ? ' · indisponível' : '') + '</text></g>';
+    }
+    return '<svg viewBox="0 0 600 420" class="ms-cena" role="img" aria-label="Cidade">' +
+      '<rect width="600" height="420" fill="#e3ebee"/><path d="M0 330 Q150 300 280 335 T600 312 V420 H0Z" fill="#9cc7d9"/>' +
+      '<path d="M0 205 H600 M300 0 V330" stroke="#cbc4bf" stroke-width="24"/><path d="M0 205 H600 M300 0 V330" stroke="#fff" stroke-width="2" stroke-dasharray="10 10"/>' +
+      '<g opacity=".55"><rect x="236" y="226" width="52" height="38" rx="6" fill="#8a7f7a"/><text x="262" y="282" text-anchor="middle" class="ms-mini">Pátio</text><rect x="312" y="226" width="52" height="38" rx="6" fill="#4a4342"/><text x="338" y="282" text-anchor="middle" class="ms-mini">Escritório</text></g>' +
+      g('aeroporto', 24, 24, 252, 158, '<rect x="50" y="138" width="200" height="14" rx="7" fill="#c9c2bd"/><g transform="translate(108 78)" fill="#4a4342"><rect x="0" y="16" width="90" height="13" rx="6"/><path d="M34 22 L62 -10 L71 -10 L56 22Z M34 22 L62 54 L71 54 L56 22Z M2 22 L-7 6 L2 6 L11 18Z"/></g>') +
+      g('estacao', 324, 24, 252, 158, '<path d="M342 152 H556" stroke="#4a4342" stroke-width="4"/><g><rect x="352" y="108" width="58" height="38" rx="7" fill="#ee7330"/><rect x="415" y="108" width="58" height="38" rx="7" fill="#f59a5e"/><rect x="478" y="108" width="58" height="38" rx="7" fill="#f59a5e"/></g>') +
+      g('rodoviaria', 24, 228, 196, 92, '<rect x="44" y="266" width="86" height="40" rx="8" fill="#4a4342"/><rect x="52" y="273" width="13" height="11" fill="#9cc7d9"/><rect x="71" y="273" width="13" height="11" fill="#9cc7d9"/><rect x="90" y="273" width="13" height="11" fill="#9cc7d9"/><rect x="140" y="268" width="44" height="38" rx="4" fill="#ee7330"/><rect x="184" y="280" width="22" height="26" rx="4" fill="#4a4342"/>') +
+      g('porto', 380, 228, 196, 160, '<path d="M398 354 H562 L544 382 H416Z" fill="#4a4342"/><rect x="416" y="326" width="32" height="28" fill="#ee7330"/><rect x="450" y="326" width="32" height="28" fill="#8a7f7a"/><rect x="484" y="326" width="32" height="28" fill="#f59a5e"/><rect x="433" y="298" width="32" height="28" fill="#8a7f7a"/><rect x="530" y="290" width="8" height="64" fill="#c9c2bd"/>') +
+      '</svg>';
+  }
+  function msMapa(q, sel) {
+    var ops = q.opcoes || [], P = [['M70 300 C 160 80, 420 80, 530 110', 'M70 300 C 220 260, 380 230, 530 110', 'M70 300 C 140 400, 470 360, 530 110'][0]];
+    var CAM = ['M70 300 C 170 70, 400 60, 530 110', 'M70 300 C 230 250, 380 220, 530 110', 'M70 300 C 160 410, 480 380, 530 110', 'M70 300 C 300 330, 300 150, 530 110'];
+    return '<svg viewBox="0 0 600 400" class="ms-mapa" role="img" aria-label="Mapa das rotas"><rect width="600" height="400" fill="#eef1ea"/>' +
+      '<path d="M0 360 Q120 330 210 370 T420 350 T600 372 V400 H0Z" fill="#cfe3ea"/><g fill="#dfe7d7"><circle cx="300" cy="200" r="90"/><circle cx="180" cy="120" r="55"/><circle cx="450" cy="250" r="70"/></g>' +
+      ops.map(function (o, j) { var c = MS_COR[o.cor] || '#8a7f7a'; return '<path d="' + CAM[j % 4] + '" fill="none" stroke="' + c + '" stroke-width="' + (sel === j ? 13 : 8) + '" stroke-linecap="round"' + (sel != null && sel !== j ? ' opacity=".35"' : '') + ' class="ms-rota" data-op="' + j + '"/>'; }).join('') +
+      '<circle cx="70" cy="300" r="13" fill="#231f1f"/><circle cx="530" cy="110" r="13" fill="#ee7330"/>' +
+      '<text x="70" y="335" text-anchor="middle" class="ms-cid">' + esc(q.origem || 'Origem') + '</text><text x="530" y="85" text-anchor="middle" class="ms-cid">' + esc(q.destino || 'Destino') + '</text></svg>';
+  }
+  function msCartoes(q, sel) {
+    return '<div class="ms-ops">' + (q.opcoes || []).map(function (o, j) {
+      var cor = MS_COR[o.cor];
+      return '<button type="button" class="ms-op' + (sel === j ? ' on' : '') + (o.off ? ' off' : '') + '" data-op="' + j + '"' + (o.off ? ' disabled' : '') + (cor ? ' style="--rc:' + cor + '"' : '') + '>' +
+        '<b class="ms-le">' + 'abcdefgh'.charAt(j) + '</b>' + (o.ic ? '<span class="ms-oi">' + o.ic + '</span>' : (cor ? '<span class="ms-oi ms-rc"></span>' : '')) +
+        '<span class="ms-ot"><strong>' + esc(o.texto) + '</strong>' + (o.det ? '<small>' + esc(o.det) + '</small>' : '') + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function iniciarMissao(sec, p, pi, getResp, caixa) {
+    var qs = p.questoes || [], sel = null, abriu = Date.now();
+    function R() { var rs = getResp(); rs[pi] = rs[pi] || {}; rs[pi].r = rs[pi].r || {}; rs[pi].t = rs[pi].t || {}; return rs[pi]; }
+    function atual() { var r = R().r, k = 0; while (k < qs.length && r[k] != null) k++; return k; }
+    function pontos() { var r = R().r; sec.querySelectorAll('.ms-pt').forEach(function (x, k) { x.classList.toggle('feito', r[k] != null); x.classList.toggle('agora', k === atual()); }); }
+    function desenha() {
+      var k = atual(), palco = sec.querySelector('.ms-palco'), conf = sec.querySelector('.ms-conf');
+      pontos(); sel = null; conf.disabled = true;
+      if (k >= qs.length) {
+        palco.innerHTML = '<div class="ms-fim"><span>🏁</span><h2>Missão concluída!</h2><p>Chame o avaliador.</p></div>'; conf.hidden = true;
+        sec.querySelector('.ms-qn').innerHTML = 'Missão concluída'; sec.querySelector('.ms-fase').textContent = 'FIM';
+        setTimeout(function () { caixa.dispatchEvent(new CustomEvent('tm-fim', { bubbles: true })); }, 1800); return;
+      }
+      var q = qs[k], modo = q.modo || 'cartao';
+      sec.querySelector('.ms-qn').innerHTML = 'Questão <b>' + (k + 1) + '</b> de ' + qs.length;
+      sec.querySelector('.ms-fase').textContent = (q.fase || '').toUpperCase();
+      var corpo = modo === 'cenario' ? '<div class="ms-g2"><div class="ms-vis">' + msCena(q, sel) + '<p class="ms-dica">Toque no local da cidade.</p></div><div class="ms-dados">' + msCartoes(q, sel) + '</div></div>'
+        : modo === 'mapa' ? '<div class="ms-g2"><div class="ms-vis">' + msMapa(q, sel) + '</div><div class="ms-dados">' + msCartoes(q, sel) + '</div></div>'
+        : msCartoes(q, sel);
+      palco.innerHTML = '<div class="tm-q atual ms-q" data-modo="' + modo + '"><h4 class="ms-en">' + esc(q.enunciado) + '</h4>' + corpo + '</div>';
+      abriu = Date.now(); palco.scrollTop = 0;
+    }
+    function escolher(j) {
+      var q = qs[atual()]; if (!q || (q.opcoes[j] || {}).off) return;
+      sel = j; var palco = sec.querySelector('.ms-palco');
+      palco.querySelectorAll('.ms-op').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-op') === j); });
+      var v = palco.querySelector('.ms-vis');
+      if (v) { var m = (q.modo === 'cenario') ? msCena(q, j) : msMapa(q, j); v.querySelector('svg').outerHTML = m; }
+      sec.querySelector('.ms-conf').disabled = false;
+    }
+    sec.addEventListener('click', function (e) {
+      var esc2 = e.target.closest('.ms-esc button'); if (esc2) { var es = sec.querySelector('.ms-esc'); if (es) es.remove(); if (esc2.getAttribute('data-op') != null) escolher(+esc2.getAttribute('data-op')); return; }
+      var op = e.target.closest('[data-op]'); if (op && sec.querySelector('.ms-palco').contains(op)) { escolher(+op.getAttribute('data-op')); return; }
+      var lg = e.target.closest('.ms-lg'); if (lg) {
+        var q = qs[atual()], id = lg.getAttribute('data-loc'), js = (q.opcoes || []).map(function (o, j) { return o.local === id && !o.off ? j : -1; }).filter(function (j) { return j >= 0; });
+        if (!js.length) return;
+        if (js.length === 1) { escolher(js[0]); return; }
+        var es0 = sec.querySelector('.ms-esc'); if (es0) es0.remove();
+        var d = document.createElement('div'); d.className = 'ms-esc';
+        d.innerHTML = '<div><b>' + MS_LOC[id][0] + ' ' + MS_LOC[id][1] + ': qual opção?</b>' + js.map(function (j) { return '<button type="button" data-op="' + j + '"><strong>' + esc(q.opcoes[j].texto) + '</strong><small>' + esc(q.opcoes[j].det || '') + '</small></button>'; }).join('') + '<button type="button" class="ms-escx">Cancelar</button></div>';
+        sec.appendChild(d); return;
+      }
+      if (e.target.closest('.ms-conf')) {
+        if (sel == null) return;
+        var k = atual(), q2 = qs[k], rr = R(); rr.r[k] = sel; rr.t[k] = Math.round((Date.now() - abriu) / 1000); pontos();
+        var vei = q2.veiculo || ((q2.opcoes[sel] || {}).local ? MS_LOC[q2.opcoes[sel].local][0] : '🚚');
+        var an = document.createElement('div'); an.className = 'ms-anim'; an.innerHTML = '<div class="ms-estr"></div><span class="ms-vei">' + vei + '</span><b>Carga enviada!</b>';
+        sec.querySelector('.ms-palco').appendChild(an); sec.querySelector('.ms-conf').disabled = true;
+        caixa.dispatchEvent(new Event('input', { bubbles: true }));
+        setTimeout(desenha, 1500); return;
+      }
+      if (e.target.closest('.ms-rasc')) { rascunho(sec); return; }
+    });
+    sec._missao = { redesenha: desenha };
+    desenha();
+  }
+  function rascunho(sec) {   // rascunho para escrever com o dedo (não é guardado)
+    var j = sec.querySelector('.ms-rj');
+    if (!j) {
+      j = document.createElement('div'); j.className = 'ms-rj'; j.innerHTML = '<div class="ms-rb"><b>✏️ Rascunho</b><span><button type="button" data-rl>Limpar</button><button type="button" data-rf>Fechar</button></span></div><canvas></canvas>';
+      sec.appendChild(j);
+      var cv = j.querySelector('canvas'), cx = cv.getContext('2d'), des = false;
+      function tam() { var r = cv.getBoundingClientRect(); if (!r.width) return; var img = cv.width ? cx.getImageData(0, 0, cv.width, cv.height) : null; cv.width = r.width; cv.height = r.height; if (img) cx.putImageData(img, 0, 0); cx.lineWidth = 3; cx.lineCap = 'round'; cx.strokeStyle = '#231f1f'; }
+      function pt(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+      cv.addEventListener('pointerdown', function (e) { des = true; cv.setPointerCapture(e.pointerId); var p = pt(e); cx.beginPath(); cx.moveTo(p[0], p[1]); });
+      cv.addEventListener('pointermove', function (e) { if (!des) return; var p = pt(e); cx.lineTo(p[0], p[1]); cx.stroke(); });
+      cv.addEventListener('pointerup', function () { des = false; });
+      j.querySelector('[data-rl]').addEventListener('click', function () { cx.clearRect(0, 0, cv.width, cv.height); });
+      j.querySelector('[data-rf]').addEventListener('click', function () { j.hidden = true; });
+      j.hidden = false; setTimeout(tam, 30); return;
+    }
+    j.hidden = !j.hidden;
+  }
+  function missaoHTML(p) {
+    var n = (p.questoes || []).length;
+    return '<div class="ms-top"><span class="ms-qn"></span><span class="ms-fase"></span><span class="ms-cb">' + esc(p.cambio || 'US$ 1 = R$ 5,00') + '</span><button type="button" class="ms-rasc">✏️ Rascunho</button></div>' +
+      '<div class="ms-pts">' + Array.apply(null, { length: n }).map(function (x, k) { return '<i class="ms-pt" data-item="' + k + '"></i>'; }).join('') + '</div>' +
+      '<div class="ms-palco"></div><div class="ms-pe"><button type="button" class="ms-conf" disabled>Confirmar resposta</button></div>';
+  }
   function parteHTML(p, i) {
     var h = '<section class="tm-parte" data-parte="' + i + '">' + (p.titulo ? '<h3>' + esc(p.titulo) + '</h3>' : '') + (p.instrucoes ? '<div class="tm-instr">' + esc(p.instrucoes) + '</div>' : '');
     if (p.tipo === 'contar') {
@@ -264,6 +387,8 @@
       return '<section class="tm-parte tm-agrupar" data-parte="' + i + '">' + agruparHTML(p) + '</section>';
     } else if (p.tipo === 'tabela') {
       return '<section class="tm-parte tm-tabela" data-parte="' + i + '">' + tabelaHTML(p) + '</section>';
+    } else if (p.tipo === 'missao') {
+      return '<section class="tm-parte tm-missao" data-parte="' + i + '">' + missaoHTML(p) + '</section>';
     } else if (p.tipo === 'escolha') {
       return '<section class="tm-parte tm-escolha" data-parte="' + i + '">' + escolhaHTML(p) + '</section>';
     } else if (p.tipo === 'marcar') {
@@ -416,6 +541,7 @@
       caixa.querySelectorAll('.tm-varias').forEach(function (sv) { var x = resp[sv.getAttribute('data-parte')] || {}; sv.querySelectorAll('.tm-v').forEach(function (v) { var on = !!x[v.getAttribute('data-vk')]; v.classList.toggle('on', on); v.classList.toggle('feito', on); }); });
       caixa.querySelectorAll('.tm-gradeP').forEach(function (sg) { var x = resp[sg.getAttribute('data-parte')] || {}; sg.querySelectorAll('.tm-gx').forEach(function (g) { g.classList.toggle('on', !!(x[g.getAttribute('data-gl')] || {})[g.getAttribute('data-gc')]); }); sg.querySelectorAll('tr[data-item]').forEach(function (tr) { tr.classList.toggle('feito', Object.keys(x[tr.getAttribute('data-item')] || {}).length > 0); }); });
       caixa.querySelectorAll('.tm-fotosP').forEach(function (sf) { var x = resp[sf.getAttribute('data-parte')] || {}; sf.querySelectorAll('.tm-fcod').forEach(function (f) { f.value = x[f.getAttribute('data-fk')] || ''; f.closest('[data-item]').classList.toggle('feito', !!f.value.trim()); }); });
+      caixa.querySelectorAll('.tm-missao').forEach(function (sm) { if (sm._missao) sm._missao.redesenha(); });
       caixa.querySelectorAll('.tm-abertaP').forEach(function (sa) { var x = resp[sa.getAttribute('data-parte')] || {}, t = sa.querySelector('[data-aberta]'); t.value = x.texto || ''; t.closest('[data-item]').classList.toggle('feito', !!t.value.trim()); });
     }
     // Preencher tabela: guarda o que foi digitado, marca linhas completas e destrava a próxima (em sequência)
@@ -443,6 +569,7 @@
     });
     caixa.addEventListener('change', function (e) { var x = e.target.closest('select.tm-in'); if (x) x.dispatchEvent(new Event('input', { bubbles: true })); });
     caixa.querySelectorAll('.tm-tabela').forEach(revisarTabela);
+    caixa.querySelectorAll('.tm-missao').forEach(function (sm) { var pm = sm.getAttribute('data-parte'); iniciarMissao(sm, est.partes[pm], pm, function () { return resp; }, caixa); });
     // contagem genérica (para os tipos novos): itens marcados com data-item e a classe "feito"
     function contagem() { var its = caixa.querySelectorAll('[data-item]'); return { total: its.length, feitas: caixa.querySelectorAll('[data-item].feito').length }; }
     return { respostas: function () { return resp; }, corrigir: function () { return corrigir(est, resp); }, restaurar: restaurar, contagem: contagem };

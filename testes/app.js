@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  var VERSAO_APP = '1.16.0';
+  var VERSAO_APP = '1.17.0';
   var SB = { url: 'https://nctyfeoifbuloihidabg.supabase.co', chave: 'sb_publishable_PPZ9u2KDQa9UjnWjVBa8fA_oexm1iHh' };
   var app = document.getElementById('app'), M = window.CF.testesMotor, esc = window.CF.ui.esc;
   var LOGO = 'img/gol_dark.png';
@@ -338,7 +338,7 @@
   var qrStream = null;
   function pararQR() { if (qrStream) { qrStream.getTracks().forEach(function (t) { t.stop(); }); qrStream = null; } }
   function telaEntrada() {
-    emTeste = false; E.jovem = null; document.body.classList.remove('pede-paisagem', 'pede-retrato', 'grande'); pararQR();
+    emTeste = false; E.jovem = null; document.body.classList.remove('pede-paisagem', 'pede-retrato', 'grande', 'missao'); pararQR();
     if (ATUALIZAR) { ATUALIZAR = false; setTimeout(aplicarAtualizacao, 400); }
     avisarEstado({ fase: 'livre' });
     var tb = (E.pacote && E.pacote.tablet) || {};
@@ -505,7 +505,7 @@
     var ar = areaTeste(t);
     app.innerHTML = topo('Projeto Gol Testes', E.jovem.nome + ' · ' + codFmt(E.jovem.codigo)) + '<div class="miolo"><div class="ac">' +
       '<div class="ac-cab"><small>TESTE' + (ar ? ' · ' + esc(String(ar).toUpperCase()) : '') + '</small><b>' + esc(t.nome) + '</b></div>' +
-      '<div class="ac-n"><div><b>' + (est.tempo_min || '?') + ' min</b><small>tempo</small></div><div><b>' + (paisagem(est) ? '🔄 deitada' : '📱 em pé') + '</b><small>tela</small></div><div><b>1 vez</b><small>só pode fazer</small></div></div>' +
+      '<div class="ac-n"><div><b>' + (est.tempo_min || '?') + ' min</b><small>tempo</small></div><div><b>' + (paisagem(est) ? '🔄 deitada' : est.orientacao === 'retrato' ? '📱 em pé' : '🔄 deitada ou em pé') + '</b><small>tela</small></div><div><b>1 vez</b><small>só pode fazer</small></div></div>' +
       '<div class="ac-g"><div class="bx"><h3>📘 Como fazer este teste</h3>' + passos.map(function (p, i) { return '<div class="passo"><b>' + (i + 1) + '</b><div><strong>' + esc(p[0]) + '</strong><p style="margin:4px 0 0">' + esc(p[1]) + '</p></div></div>'; }).join('') + '</div>' +
         ((exp.exemplo || est.instrucoes) ? '<div>' + (exp.exemplo ? '<div class="bx ac-ex"><h3>Exemplo</h3><p>' + esc(exp.exemplo) + '</p></div>' : '') + (est.instrucoes ? '<div class="bx" style="margin-top:12px"><h3>Instruções</h3><p>' + esc(est.instrucoes) + '</p></div>' : '') + '</div>' : '') + '</div>' +
       '<div class="ac-av">⚠ Não saia do app durante o teste. As saídas ficam registradas para a coordenação.</div>' +
@@ -578,6 +578,9 @@
       '<div class="girar"><svg viewBox="0 0 64 64"><rect x="18" y="8" width="28" height="48" rx="5"/><path d="M28 50h8"/></svg><b style="font-size:20px">Gire o tablet para a horizontal</b><span style="color:#cfc7c7">Este teste é feito com a tela deitada. O tempo continua contando.</span></div>' +
       '<div class="girar girar-ret"><svg viewBox="0 0 64 64"><rect x="8" y="18" width="48" height="28" rx="5"/><path d="M50 28v8"/></svg><b style="font-size:20px">Gire o tablet para a vertical</b><span style="color:#cfc7c7">Este teste é feito com o tablet em pé. O tempo continua contando.</span></div>';
     var ctl = M.desenhar(document.getElementById('mi'), est); atualizarStatus();
+    // 1.17.0 · jogo (tipo missao): sem a navegação por números e sem "Finalizar"; termina sozinho na última questão
+    var ehMissao = (est.partes || []).some(function (p) { return p.tipo === 'missao'; });
+    if (ehMissao) { document.body.classList.add('missao'); document.getElementById('mi').addEventListener('tm-fim', function () { terminar(false); }); }
     if (est.calculadora) calculadora();
     if (ret) { ctl.restaurar(ret.resp); aviso('Teste retomado de onde parou. O tempo continuou contando.'); }
     var ultCopia = 0;
@@ -615,7 +618,7 @@
     var itens = [].slice.call(app.querySelectorAll('#mi tr[data-l], #mi .tm-bloco, #mi [data-item]'));
     function respondidas() {
       var r = ctl.respostas(), n = 0;
-      (est.partes || []).forEach(function (p, i) { var x = r[i] || {}; if (p.tipo === 'contar' || p.tipo === 'escolha') n += Object.keys(x).length; else if (['tabela', 'memoria', 'ordem', 'agrupar', 'fotos', 'varias', 'grade', 'aberta'].indexOf(p.tipo) >= 0) n += document.querySelectorAll('#mi [data-parte="' + i + '"] [data-item].feito').length; else if (p.tipo === 'marcar') n += Object.keys(x).filter(function (k) { return Object.keys(x[k]).some(function (c) { return x[k][c]; }); }).length; });
+      (est.partes || []).forEach(function (p, i) { var x = r[i] || {}; if (p.tipo === 'contar' || p.tipo === 'escolha') n += Object.keys(x).length; else if (['tabela', 'memoria', 'ordem', 'agrupar', 'fotos', 'varias', 'grade', 'aberta', 'missao'].indexOf(p.tipo) >= 0) n += document.querySelectorAll('#mi [data-parte="' + i + '"] [data-item].feito').length; else if (p.tipo === 'marcar') n += Object.keys(x).filter(function (k) { return Object.keys(x[k]).some(function (c) { return x[k][c]; }); }).length; });
       return n;
     }
     function contar() {
@@ -670,7 +673,7 @@
         enviar();
       }
       await kv.apagar('andamento'); E.adicionarTempo = null; E.somarTempo = null; E.encerrarTeste = null; var po = document.getElementById('pausa-ov'); if (po) po.remove(); try { copiaServidor(true); } catch (e2) {}
-      setTimeout(function () { tr.remove(); document.body.classList.remove('pede-paisagem', 'pede-retrato', 'grande'); try { screen.orientation.unlock(); } catch (e) {} telaConclusao(t, res, respondidas(), itens.length); }, porTempo ? 1600 : 400);
+      setTimeout(function () { tr.remove(); document.body.classList.remove('pede-paisagem', 'pede-retrato', 'grande', 'missao'); try { screen.orientation.unlock(); } catch (e) {} telaConclusao(t, res, respondidas(), itens.length); }, porTempo ? 1600 : 400);
     }
   }
 
@@ -722,12 +725,12 @@
     setTimeout(async function () { var n = (await fila.todos()).filter(function (x) { return x.uid === res.uid; }).length; var e = document.getElementById('est2'); if (e) e.textContent = n ? 'Será enviado quando houver internet' : '✓ Enviado para a Classificação Final'; }, 4000);
   }
   function telaConclusao(t, res, resp, tot) {
-    var porT = res.por_tempo, conf = '';
+    var porT = res.por_tempo, conf = '', missaoT = ((t.estrutura || {}).partes || []).some(function (p) { return p.tipo === 'missao'; });
     if (porT) { telaTempoEncerrado(t, res, resp, tot); return; }
     if (!porT) for (var i = 0; i < 26; i++) conf += '<i class="conf" style="left:' + (4 + Math.random() * 92) + '%;background:' + ['#ee7330', '#f4f1ef', '#ffb27f', '#3FA66B'][i % 4] + ';animation-delay:' + (1.2 + Math.random() * .8) + 's"></i>';
     app.innerHTML = '<div class="fim-t">' + conf + '<div class="an"><svg viewBox="0 0 180 180"><circle cx="90" cy="90" r="70" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="8"/><circle class="pg" cx="90" cy="90" r="70" fill="none" stroke="' + (porT ? '#ffc861' : '#ee7330') + '" stroke-width="8" stroke-linecap="round" transform="rotate(-90 90 90)"/>' +
       (porT ? '<g fill="none" stroke="#ffc861" stroke-width="7" stroke-linecap="round"><path class="mc" d="M90 52v40l24 14"/></g>' : '<path class="mc" d="M58 92l22 22 44-48" fill="none" stroke="#f4f1ef" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>') + '</svg></div>' +
-      '<h1>' + (porT ? 'Tempo encerrado' : 'Teste concluído!') + '</h1><p>' + (porT ? 'O teste foi finalizado com o que você respondeu. ' : 'Parabéns, <b>' + esc(primeiroNome(E.jovem.nome)) + '</b>! ') + (E.demo ? 'Modo de testes: as respostas não são enviadas.' : 'Suas respostas foram salvas neste tablet e vão para a Classificação Final.') + '</p>' +
+      '<h1>' + (porT ? 'Tempo encerrado' : (missaoT ? 'Missão concluída!' : 'Teste concluído!')) + '</h1>' + (missaoT && !porT ? '<p class="ms-cham">🙋 Chame o avaliador.</p>' : '') + '<p>' + (porT ? 'O teste foi finalizado com o que você respondeu. ' : 'Parabéns, <b>' + esc(primeiroNome(E.jovem.nome)) + '</b>! ') + (E.demo ? 'Modo de testes: as respostas não são enviadas.' : 'Suas respostas foram salvas neste tablet e vão para a Classificação Final.') + '</p>' +
       '<div class="chips"><div class="chip"><b>' + mmss(res.tempo_seg) + '</b><span>tempo usado</span></div><div class="chip"><b>' + resp + ' de ' + tot + '</b><span>respondidas</span></div></div>' +
       '<span class="est" id="est2" style="background:rgba(63,166,107,.2);color:#9fe9bc">' + (online() ? 'Enviando…' : 'Será enviado quando houver internet') + '</span>' +
       '<div class="bs"><button type="button" class="bpri" id="outro">Fazer outro teste</button><button type="button" class="bsec" id="sair2">Sair</button></div><div class="volta">Voltando para a entrada em 20 s<i></i></div></div>';

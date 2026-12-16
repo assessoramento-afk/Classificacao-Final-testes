@@ -23,6 +23,7 @@
     ['agrupar', 'Separar em grupos e ordenar', '#3f8f9a', 'Itens em setores, em ordem alfabética', true],
     ['memoria', 'Memorização', '#c2416f', 'Memoriza rostos e depois escreve nome e profissão', true],
     ['aberta', 'Resposta aberta', '#8a8486', 'Texto livre; o avaliador lê', true],
+    ['missao', 'Jogo de logística (missão)', '#e0631f', 'Uma questão por vez: bilhetes, mapa de rotas e cenário da cidade', false],
     ['especial', 'Atividade especial', '#5b6b8a', 'Exercício interativo próprio (ex.: Programação)', false]
   ];
   function tipo(t) { return TIPOS.filter(function (x) { return x[0] === t; })[0] || TIPOS[0]; }
@@ -56,7 +57,7 @@
         explicacaoEd() +
         '<section class="card bloco"><h2 class="tt-h">Partes do teste <small class="dica">total possível: ' + String(total).replace('.', ',') + ' pontos</small></h2><div id="tt-partes">' +
           (est.partes.length ? est.partes.map(parteEd).join('') : '<p class="dica vz">Nenhuma parte ainda. Escolha um tipo abaixo ou importe da planilha.</p>') + '</div>' +
-          '<div class="tt-add"><span class="dica">+ Parte:</span>' + TIPOS.map(function (x) { return '<button type="button" class="btn btn-p" data-add="' + x[0] + '"' + (x[4] ? '' : ' disabled title="Entra na etapa T3"') + '>' + esc(x[1]) + (x[4] ? '' : ' · T3') + '</button>'; }).join('') + '</div></section>' +
+          '<div class="tt-add"><span class="dica">+ Parte:</span>' + TIPOS.filter(function (x) { return x[0] !== 'missao'; }).map(function (x) { return '<button type="button" class="btn btn-p" data-add="' + x[0] + '"' + (x[4] ? '' : ' disabled title="Entra na etapa T3"') + '>' + esc(x[1]) + (x[4] ? '' : ' · T3') + '</button>'; }).join('') + '</div></section>' +
         '<section class="card bloco"><h2 class="tt-h">Nota de 0 a 5 <small class="dica">a nota é a da maior faixa alcançada</small></h2>' +
           '<div class="tt-modo"><label><input type="radio" name="tt-modo" value="pontos"' + (est.modo_nota === 'pontos' ? ' checked' : '') + '> por pontos</label><label><input type="radio" name="tt-modo" value="percentual"' + (est.modo_nota === 'percentual' ? ' checked' : '') + '> por % do total (como nos Cartões)</label></div>' +
           '<div class="tt-faixas">' + est.faixas.slice().sort(function (a, b) { return b.nota - a.nota; }).map(function (f) {
@@ -140,6 +141,11 @@
           '<div class="tm-rolar"><table class="tt-tab sem-vista"><thead><tr><th>#</th>' + cs.map(function (c) { return '<th>' + esc(c.rotulo) + (c.fixo ? ' <small>(mostra)</small>' : ' <small>(gabarito)</small>') + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
           (p.linhas || []).map(function (l, k) { return '<tr data-tl="' + k + '"><td>' + (k + 1) + '</td>' + cs.map(function (c) { var v2 = c.fixo ? (l.valores || {})[c.chave] : (l.gabarito || {})[c.chave]; return '<td>' + inp(v2, ' data-tv="' + esc(c.chave) + '"') + '</td>'; }).join('') + '<td><button type="button" class="ico perigo" data-rtl="' + k + '" aria-label="Remover linha">×</button></td></tr>'; }).join('') +
           '</tbody></table></div><div class="tt-add"><button type="button" class="btn btn-p" data-ntl="' + i + '">+ Linha</button></div>';
+      } else if (p.tipo === 'missao') {   // 4.31.19 · conferência do jogo (só leitura): fase, enunciado e opção certa
+        h += '<p class="dica">Jogo montado pelo arquivo do teste. Aqui você confere as questões e a resposta certa (✓). Câmbio: ' + esc(p.cambio || 'US$ 1 = R$ 5,00') + '</p><div class="tt-qs">' + (p.questoes || []).map(function (q, k) {
+          return '<div class="tt-q"><div class="tt-qh"><b>' + (k + 1) + '</b><div><small class="dica">' + esc(q.fase || '') + ' · ' + ({ cartao: 'bilhetes', mapa: 'mapa de rotas', cenario: 'tocar no local' }[q.modo] || 'bilhetes') + '</small><div>' + esc(q.enunciado) + '</div></div></div>' +
+            '<ul style="margin:6px 0 0;padding-left:20px">' + (q.opcoes || []).map(function (o, j) { return '<li' + (j === +q.correta ? ' style="font-weight:700;color:var(--pill-ok-tx)"' : '') + '>' + 'abcdefgh'.charAt(j) + ') ' + esc(o.texto) + (o.det ? ' · ' + esc(o.det) : '') + (o.off ? ' (indisponível)' : '') + (j === +q.correta ? ' ✓' : '') + '</li>'; }).join('') + '</ul></div>';
+        }).join('') + '</div>';
       } else if (p.tipo === 'escolha') {
         var tx = p.textos || [], L = 'ABCDEFGH';
         h += '<details class="tt-txs"' + (tx.length ? ' open' : '') + '><summary>Textos de apoio (' + tx.length + ')</summary>' + tx.map(function (t2, ti) {

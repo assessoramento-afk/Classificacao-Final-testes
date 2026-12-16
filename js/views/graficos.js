@@ -356,7 +356,7 @@
     }
     function cabG(ic, titulo, sub, extra) { return '<div class="gf-cab"><span class="gf-ic">' + ic + '</span><div><h2>' + esc(titulo) + '</h2><p>' + esc(sub) + '</p></div>' + (extra || '') + '</div>'; }
     function comp(atual, ant, tipo, mAnt) {   // seta só quando o mês anterior tem dados
-      if (ant == null || atual == null) return '';
+      if (ant == null || atual == null || !ant || !atual) return '';   // 4.31.18: só compara quando os dois meses têm dados
       var nm = nomeMes(mAnt), dif, txt;
       if (tipo === 'pct') { if (!ant) return ''; dif = (atual - ant) / ant * 100; if (Math.round(dif) === 0) return '<small class="pn2-c">= ' + nm + '</small>'; txt = Math.abs(Math.round(dif)) + '% vs. ' + nm; }
       else if (tipo === 'nota') { dif = atual - ant; if (Math.abs(dif) < 0.05) return '<small class="pn2-c">= ' + nm + '</small>'; txt = n1(Math.abs(dif)) + ' vs. ' + nm; }
