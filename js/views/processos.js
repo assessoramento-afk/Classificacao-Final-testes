@@ -38,7 +38,10 @@
   function carregarLogos(raiz) {
     raiz.querySelectorAll('[data-logo]').forEach(function (el) {
       var c = el.getAttribute('data-logo'); if (!c) return;
-      var pronto = function (u) { if (u) el.innerHTML = '<img src="' + esc(u) + '" alt="">'; };
+      var pronto = function (u) {   // 4.33.2 · se a imagem não carregar, mostra SEM LOGO (nada de ícone quebrado)
+        if (!u) { el.textContent = 'SEM LOGO'; return; }
+        var im = new Image(); im.alt = ''; im.onerror = function () { delete logos[c]; el.textContent = 'SEM LOGO'; };
+        im.onload = function () { el.innerHTML = ''; el.appendChild(im); }; im.src = u; };
       if (logos[c]) { pronto(logos[c]); return; }
       dados.empresas.urlLogo(c).then(function (u) { logos[c] = u; pronto(u); });
     });
@@ -74,7 +77,7 @@
     var dt = quando && quando.slice(0, 10) !== D.hoje() ? new Date(quando).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' : '';
     var bloq = !navigator.onLine && !sv.some(Boolean);
     return '<div class="proc-av"><button type="button" class="btn btn-pri btn-p" data-av="' + p.id + '"' + (bloq ? ' disabled' : '') + '>✏️ Avaliar</button>' +
-      (todas ? '<div class="proc-salvo"><span>✓ Salvo neste aparelho · ' + dt + hm + '</span>' + (navigator.onLine ? '<button type="button" class="btn-link" data-bx="' + p.id + '">Atualizar</button>' : '') + '</div>'
+      (todas ? '<button type="button" class="btn btn-p proc-salvo2" data-bx="' + p.id + '" title="Salvo neste aparelho · ' + dt + hm + (navigator.onLine ? ' · clique para atualizar' : '') + '"' + (navigator.onLine ? '' : ' disabled') + '>✓ Salvo ' + (dt || 'hoje ') + hm + (navigator.onLine ? ' · Atualizar' : '') + '</button>'
              : (navigator.onLine ? '<button type="button" class="btn btn-p" data-bx="' + p.id + '">⬇ Baixar sem internet</button>' : '<p class="dica proc-av-dica">Não foi baixado: precisa de internet</p>')) + '</div>';
   }
   var cacheTurmas = {};   // processo → turmas (para os botões)
@@ -226,7 +229,7 @@
         var e = ESC ? { nome_fantasia: nomeOrigens(ori, p.id) || 'Sem origem' } : (porId(empresas, p.empresa_id) || {}), cor = (SITUACOES[p.situacao] || SITUACOES.montagem)[1];
         var per = periodoReal(ag, p);
         return '<div class="tb-c3 proc proc3" role="link" tabindex="0" data-href="#/processos/' + p.id + '" style="--c:' + cor + ';--sc:' + cor + '">' +
-          '<div class="tb3-cab">' + (ESC ? '<span class="logo-mini logo-esc">🎓</span>' : logoHTML(e)) + '<div class="tb3-t"><small class="e3-k">' + (ESC ? 'PROFILING ESCOLAS' : 'PROFILING EMPRESA') + (p.identificacao ? ' · ' + esc(p.identificacao).toUpperCase() : '') + '</small><b>' + esc(e.nome_fantasia || 'Empresa') + '</b><small class="cv-sub">' + esc(p.vaga || '') + '</small></div>' +
+          '<div class="tb3-cab">' + (ESC ? '<span class="logo-mini logo-esc">🎓</span>' : logoHTML(e)) + '<div class="tb3-t"><small class="e3-k" title="' + esc((ESC ? 'Profiling Escolas' : 'Profiling Empresa') + (p.identificacao ? ' · ' + p.identificacao : '')) + '">' + (ESC ? 'PROFILING ESCOLAS' : 'PROFILING EMPRESA') + (p.identificacao ? ' · ' + esc(p.identificacao).toUpperCase() : '') + '</small><b>' + esc(e.nome_fantasia || 'Empresa') + '</b><small class="cv-sub">' + esc(p.vaga || '') + '</small></div>' +
           '<span class="tb3-selo cv-selo"><small>PERÍODO</small><i>' + esc(per) + '</i></span></div>' +
           '<div class="tb3-st cv-st">' + selo(p.situacao) + '</div>' +
           '<div class="nums"><div><b>' + turmasDe(ag, p.id).length + '</b><span>turmas</span></div><div><b>' + (nJovens[p.id] || 0) + '</b><span>' + (ESC ? 'alunos' : 'jovens') + '</span></div></div>' +

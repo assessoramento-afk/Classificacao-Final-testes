@@ -75,6 +75,19 @@
         '<a class="cfg" href="#/cadastros/turmas" style="--cor:var(--c-area)" data-card="turmas"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><div><b>Turmas</b><small>Turmas, datas e testes</small></div><span class="vai"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></a>' +
         '<a class="cfg" href="#/cadastros/avaliadores" style="--cor:var(--c-comp)" data-card="avaliadores"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"/></svg></span><div><b>Avaliadores</b><small>Equipe que avalia e quem tem acesso ao sistema</small></div><span class="vai"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></a>' +
       '</div>';
+    contarCadastros(area);
     if (window.CF.avisos && window.CF.avisos.atualizarBadge) window.CF.avisos.atualizarBadge();
   };
+  // 4.33.2 · no lugar de "CADASTROS", o número de registros de cada card
+  function contarCadastros(area) {
+    var sb = window.CF.sb; if (!sb) return;
+    var n = function (t) { return sb.from(t).select('id', { count: 'exact', head: true }).then(function (r) { return r.count || 0; }, function () { return null; }); };
+    var pl = function (x, um, v) { return x === null ? 'CADASTROS' : x + ' ' + (x === 1 ? um : v); };
+    Promise.all([n('empresas'), n('jovens'), n('cks'), n('escolas'), n('turmas'), n('perfis')]).then(function (c) {
+      var k = { empresas: pl(c[0], 'EMPRESA', 'EMPRESAS'), jovens: pl(c[1], 'JOVEM', 'JOVENS'),
+        escolas: c[2] === null || c[3] === null ? 'CADASTROS' : c[2] + ' CKS · ' + c[3] + ' ESCOLAS',
+        turmas: pl(c[4], 'TURMA', 'TURMAS'), avaliadores: pl(c[5], 'PESSOA', 'PESSOAS') };
+      Object.keys(k).forEach(function (id) { var el = area.querySelector('[data-card="' + id + '"]'); if (el) el.style.setProperty('--k', '"' + k[id] + '"'); });
+    });
+  }
 })();

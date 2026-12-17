@@ -391,11 +391,12 @@
         '<button type="button" class="btn btn-teste" id="b-teste">' + ui.icone('mais', 17) + 'Novo teste</button>' +
         '<button type="button" class="btn btn-comp" id="b-comp">' + ui.icone('mais', 17) + 'Nova competência</button></div>' : '') + '</header>' +
       '<div id="resumo-b"></div><div id="pend"></div>' +
-      '<div class="legenda"><span><i class="cor-area"></i>Áreas</span><span><i class="cor-teste"></i>Testes</span><span><i class="cor-comp"></i>Competências</span></div>' +
-      '<div class="barra barra-banco"><label class="busca">' + ui.icone('busca', 17) + '<span class="sr">Buscar</span><input type="search" id="busca-b" placeholder="Buscar teste, código ou competência"></label>' +
+      '<div class="bt-bar">' +   // 4.33.2 · busca, filtros, abrir/fechar, inativos e legenda numa linha só
+        '<label class="busca">' + ui.icone('busca', 17) + '<span class="sr">Buscar</span><input type="search" id="busca-b" placeholder="Buscar teste, código ou competência"></label>' +
+        '<div class="pt-chips bt-onde" role="group" aria-label="Onde é aplicado"><button type="button" class="pt-chip on" data-onde="todos">Todos</button><button type="button" class="pt-chip" data-onde="tablet">' + ui.icone('tablet', 15) + ' No tablet</button><button type="button" class="pt-chip" data-onde="papel">' + ui.icone('papel', 15) + ' No papel</button></div>' +
         '<button type="button" class="btn btn-p" id="b-abrir">Abrir todas</button><button type="button" class="btn btn-p" id="b-fechar">Fechar todas</button>' +
-        '<label class="marcar-linha"><input type="checkbox" id="b-inat"> Mostrar inativos</label></div>' +
-      '<div class="pt-chips bt-onde" role="group" aria-label="Onde é aplicado"><button type="button" class="pt-chip on" data-onde="todos">Todos</button><button type="button" class="pt-chip" data-onde="tablet">' + ui.icone('tablet', 16) + 'No tablet</button><button type="button" class="pt-chip" data-onde="papel">' + ui.icone('papel', 16) + 'No papel</button></div>' +
+        '<label class="marcar-linha"><input type="checkbox" id="b-inat"> Mostrar inativos</label>' +
+        '<div class="legenda"><span><i class="cor-area"></i>Áreas</span><span><i class="cor-teste"></i>Testes</span><span><i class="cor-comp"></i>Competências</span></div></div>' +
       '<div id="areas" class="areas"><div class="girando" style="margin:30px auto"></div></div>';
 
     if (admin) {
@@ -434,7 +435,7 @@
       var sem = b.testes.filter(function (t) { return !t.area_id; });
       if (sem.length) g.push({ id: 'sem', area: null, nome: 'Sem área', testes: sem });
       g.forEach(function (x) { x.testes = x.testes.filter(function (t) { return (t.ativo || inativos) && testeCombina(t); }).sort(function (p, q) { return p.nome.localeCompare(q.nome, 'pt-BR'); }); });
-      return busca ? g.filter(function (x) { return x.testes.length; }) : g;
+      return (busca || ondeAplica !== 'todos') ? g.filter(function (x) { return x.testes.length; }) : g;
     }
 
     /* ---------- Pendências ---------- */
@@ -452,21 +453,21 @@
       });
       return p;
     }
-    var GRUPOS_PEND = [['teste', 'testes sem competências'], ['sem_area', 'testes sem área'], ['competencia', 'competências sem testes'], ['nao_conta', 'testes com critérios que não contam na nota']];
+    var GRUPOS_PEND = [['teste', 'teste sem competências', 'testes sem competências'], ['sem_area', 'teste sem área', 'testes sem área'], ['competencia', 'competência sem testes', 'competências sem testes'], ['nao_conta', 'teste com critério fora da nota', 'testes com critérios fora da nota']];
 
     function desenhar() {
       if (!b || !b.testes || !b.areas) return;   // dados ainda carregando
       var pend = pendencias();
       var tAt = b.testes.filter(function (t) { return t.ativo; });   // 4.32.1 · resumo no topo
       var rb = area.querySelector('#resumo-b'); if (rb) rb.innerHTML = ui.resumo([
-        ['#3f8f9a', '🗂', b.areas.filter(function (a) { return a.ativa; }).length, 'áreas', ''],
-        ['#ee7330', '📝', tAt.length, 'testes ativos', ''],
+        ['#3f8f9a', '🗂', b.areas.filter(function (a) { return a.ativa; }).length, 'áreas', b.areas.filter(function (a) { return a.ativa && !tAt.some(function (t) { return t.area_id === a.id; }); }).length + ' sem testes'],
+        ['#ee7330', '📝', tAt.length, 'testes ativos', tAt.filter(function (t) { return !t.area_id; }).length + ' sem área'],
         ['#2f6fd0', '📱', tAt.filter(function (t) { return t.tablet; }).length, 'no tablet', tAt.filter(function (t) { return !t.tablet; }).length + ' no papel'],
-        ['#8b6fd6', '⭐', b.competencias.filter(function (c) { return c.ativa; }).length, 'competências', '']]);
+        ['#8b6fd6', '⭐', b.competencias.filter(function (c) { return c.ativa; }).length, 'competências', pend.filter(function (x) { return x.tipo === 'competencia'; }).length + ' sem testes']]);
       var bp = area.querySelector('#pend');
-      bp.innerHTML = !pend.length ? '' : '<section class="card pendencias faixa">' + ui.icone('alerta', 18) + '<span style="flex:1;min-width:220px">' + pend.length + ' pendência(s) no banco: ' +
-        GRUPOS_PEND.map(function (k) { var n = pend.filter(function (x) { return x.tipo === k[0]; }).length; return n ? n + ' ' + k[1] : null; }).filter(Boolean).join(', ') +
-        '.</span><button type="button" class="btn btn-p" id="b-pend">Ver pendências</button></section>';
+      bp.innerHTML = !pend.length ? '' : '<section class="card pendencias faixa bt-pend">' + ui.icone('alerta', 18) + '<b class="bt-pn">' + pend.length + (pend.length === 1 ? ' pendência' : ' pendências') + '</b><span class="bt-pch">' +
+        GRUPOS_PEND.map(function (k) { var n = pend.filter(function (x) { return x.tipo === k[0]; }).length; return n ? '<i>' + n + ' ' + (n === 1 ? k[1] : k[2]) + '</i>' : null; }).filter(Boolean).join('') +
+        '</span><button type="button" class="btn btn-p" id="b-pend">Ver pendências</button></section>';
       var bb = bp.querySelector('#b-pend'); if (bb) bb.addEventListener('click', function () { verPendencias(pend); });
 
       var grupos = gruposVisiveis();

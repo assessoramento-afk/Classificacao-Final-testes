@@ -83,19 +83,10 @@
       (ag.processos || []).filter(function (p) { return p.situacao === 'revisao' && okEmp(p.id) && p.revisao_em && (Date.now() - new Date(p.revisao_em)) > 3 * 864e5; }).forEach(function (p) {
         pend.push({ pr: 'cr', n: Math.floor((Date.now() - new Date(p.revisao_em)) / 864e5), un: 'dias', cor: '#D9534F', t: 'Processo parado em revisão', s: emp(p.empresa_id) + ' · ' + (p.vaga || ''), h: '#/processos/' + p.id, b: 'Abrir' });
       });
-      falt.filter(function (f) { return okEmp(f.processo_id); }).forEach(function (f) {
-        var t = (ag.turmas || []).filter(function (x) { return x.id === f.turma_id; })[0] || {};
-        pend.push({ n: f.jovens, cor: '#e0a100', t: 'Notas faltando', s: (t.nome || 'Turma') + ' · ' + emp(proc(f.processo_id).empresa_id) + ' · ' + f.jovens + ' jovem(ns) · ' + f.faltam + ' nota(s)', h: '#/avaliar/' + f.turma_id, b: 'Avaliar' });
-      });
-      if (fotos.length) pend.push({ n: fotos.length, cor: '#e0a100', t: 'Fotos para aprovar', s: 'Tiradas pelos tablets', h: '#/tablets', b: 'Ver' });
-      if (prov.length) pend.push({ n: prov.length, cor: '#8b6fd6', t: 'Cadastros provisórios para completar', s: 'Jovens cadastrados no tablet pelo avaliador (sem cadastro)', h: '#/cadastros/jovens', b: 'Completar' });
-      if (corr.length) pend.push({ n: corr.length, cor: '#8b6fd6', t: 'Pedidos de correção de cadastro', s: 'Jovens marcaram algo errado no tablet', h: '#/cadastros/jovens', b: 'Corrigir' });
-      // 4.33.0 · torre de controle: novos avisos, por prioridade (crítico · atenção · informativo)
-      (tabs || []).filter(function (x) { return x.ativo && x.estado && x.estado.fase && x.estado.fase !== 'livre' && (Date.now() - new Date(x.estado_em || 0)) >= 30 * 60000; }).forEach(function (x) {
-        var hs = Math.floor((Date.now() - new Date(x.estado_em)) / 36e5);
-        pend.push({ pr: 'cr', n: hs || '!', cor: '#D9534F', t: String(x.nome || 'Tablet') + ' sem enviar' + (hs ? ' há ' + hs + ' h' : ''), s: 'Estava com um jovem em teste · confira se tem resultado guardado no aparelho', h: '#/tablets', b: 'Ver tablet' }); });
-      atrE.filter(function (a2) { return okEmp(a2.processo_id) && ['montagem', 'andamento', 'revisao'].indexOf(proc(a2.processo_id).situacao) >= 0; }).forEach(function (a2) {
-        pend.push({ pr: 'at', n: a2.dias, un: 'dias', cor: '#e0a100', t: 'Etapa atrasada · ' + a2.etapa, s: emp(proc(a2.processo_id).empresa_id) + ' · prevista para ' + a2.prevista.slice(8, 10) + '/' + a2.prevista.slice(5, 7), h: '#/processos/' + a2.processo_id, b: 'Abrir' }); });
+      // 4.33.2 · um aviso de etapa por processo (a etapa atual = a mais atrasada), juntando com as notas faltando
+      var atrP = {};
+      Object.keys(atrP).forEach(function (k) { var a2 = atrP[k], fz = faltP[k];
+        pend.push({ pr: 'at', n: a2.dias, un: 'dias', cor: '#e0a100', t: a2.etapa + ' atrasada' + (fz ? ' · ' + fz.n + ' nota(s) faltando' : ''), s: emp(proc(k).empresa_id) + ' · ' + (proc(k).vaga || '') + ' · prevista para ' + a2.prevista.slice(8, 10) + '/' + a2.prevista.slice(5, 7), h: fz ? '#/avaliar/' + fz.t : '#/processos/' + k, b: fz ? 'Avaliar' : 'Abrir' }); });
       if (listasP.length) pend.push({ pr: 'at', n: listasP.length, cor: '#e0a100', t: 'Lista para portaria não registrada', s: listasP.map(function (x) { return x.empresa || 'sem empresa'; }).slice(0, 2).join(' · '), h: '#/tablets', b: 'Montar' });
       if (pessoasP.length) pend.push({ pr: 'at', n: pessoasP.length, cor: '#e0a100', t: 'Cadastros aguardando aprovação', s: 'Pessoas que pediram acesso ao sistema', h: '#/cadastros/avaliadores', b: 'Conferir' });
       var vApp = (window.CF_CONFIG || {}).versaoAppTablet, desat = vApp ? (tabs || []).filter(function (x) { return x.ativo && x.versao_app && x.versao_app !== vApp; }) : [];
