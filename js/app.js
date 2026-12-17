@@ -290,6 +290,7 @@
       estado.perfil = perfil; window.CF.perfilAtual = perfil;
       if (!perfil.ativo) { telaMensagem('Acesso desativado', 'Seu acesso foi desativado. Se acha que é um engano, fale com a coordenação.', true); return; }
       if (!perfil.aprovado) {
+        if (window.CF.auth && window.CF.auth.telaAnalise) { window.CF.auth.telaAnalise(raiz, perfil, { sair: sair, recarregar: function () { abrirSistema(true); } }); return; }   // 4.33.3
         telaMensagem('Cadastro aguardando aprovação', 'Olá, ' + (perfil.nome || '') + '! Seu cadastro foi recebido e precisa ser liberado por um administrador. Assim que for aprovado, você poderá entrar normalmente.', true);
         return;
       }

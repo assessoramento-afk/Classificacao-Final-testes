@@ -19,7 +19,7 @@
   var EN = {
     // entrada e conta
     'Entrar': 'Sign in', 'Criar cadastro': 'Create account', 'Entrar com Google': 'Sign in with Google',
-    'ou com e-mail e senha (empresas e quem preferir)': 'or with email and password (companies and anyone who prefers)',
+    'ou com e-mail e senha': 'or with email and password', 'Bem-vindo(a)': 'Welcome', 'Entre com sua conta para continuar': 'Sign in to your account to continue', 'Quem é você?': 'Who are you?',
     'Para entrar com Google é preciso internet': 'An internet connection is required to sign in with Google',
     'E-mail': 'Email', 'Senha': 'Password', 'Esqueci minha senha': 'Forgot my password',
     'Preencha o e-mail e a senha': 'Enter your email and password', 'Entrando…': 'Signing in…',

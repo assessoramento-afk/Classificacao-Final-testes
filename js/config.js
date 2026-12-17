@@ -5,7 +5,7 @@
    Nunca coloque aqui a chave secreta (secret / service_role).
    ===================================================================== */
 window.CF_CONFIG = Object.freeze({
-  versao: '4.33.2',
+  versao: '4.33.3',
   // versão atual do app dos tablets (Projeto Gol Testes): tablets com versão menor aparecem como "app desatualizado"
   versaoAppTablet: '1.18.0',
   agendaAtiva: false,   // Agenda desativada temporariamente (menu, tela e sincronização com o Google). Para reativar: true.

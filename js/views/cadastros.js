@@ -300,6 +300,22 @@
     var r = await Promise.all([dados.pessoas.listar(), dados.empresas.listar()]);
     var lista = r[0] || [], empresasLista = r[1] || [];
     var eu = ctx.perfil.id;
+    // 4.33.3 · dados completos do cadastro (tipo, celular, função/cargo, empresa, CNPJ) · precisa do SQL fase6_43
+    var extra = {};
+    async function carregarExtra() { try { var rx = await window.CF.sb.rpc('cadastros_pendentes_dados'); extra = {}; ((rx && rx.data) || []).forEach(function (x) { extra[x.id] = x; }); } catch (e) { extra = {}; } }
+    await carregarExtra();
+    async function avisar(id, tipo, motivo) {   // e-mail de acesso liberado / correção / recusa (função aviso-acesso + Resend)
+      try { var rf = await window.CF.sb.functions.invoke('aviso-acesso', { body: { perfil_id: id, tipo: tipo, motivo: motivo || '' } });
+        if (rf.error) throw rf.error; ui.toast('E-mail enviado para a pessoa.', 'ok'); }
+      catch (e) { ui.toast('Sem envio de e-mail (o envio ainda não foi configurado).', 'info'); }
+    }
+    function pedirMotivo(titulo, texto, botao, tipoBtn) {
+      return new Promise(function (ok) {
+        ui.janela({ titulo: titulo, largura: 520, confirmarDescarte: false, aoFechar: function () { ok(null); },
+          corpo: '<p style="margin:0 0 10px">' + esc(texto) + '</p><label class="campo"><span>Motivo (vai no e-mail para a pessoa)</span><textarea class="entrada" id="mt-txt" rows="3" maxlength="400"></textarea></label>',
+          botoes: [{ texto: 'Cancelar', acao: 'fechar' }, { texto: botao, tipo: tipoBtn, aoClicar: function (f) { var t = f.querySelector('#mt-txt').value.trim(); if (!t) { ui.toast('Escreva o motivo.', 'erro'); return false; } var o = ok; ok = function () {}; o(t); } }] });
+      });
+    }
     botaoNovo.addEventListener('click', async function () {
       var link = api.enderecoDoSite() + '#cadastro';
       try { await navigator.clipboard.writeText(link); ui.toast('Link copiado! Envie para a pessoa se cadastrar.', 'ok'); }
@@ -330,34 +346,55 @@
       bp.innerHTML = !pend.length ? '' :
         '<section class="card pendencias"><span class="lbl">Aguardando aprovação · ' + pend.length + '</span>' +
         pend.map(function (p) {
+          var x = extra[p.id] || {}, xe = x.tipo === 'empresa';
+          var det = x.tipo ? [xe ? '🏢 Empresa parceira' : '✓ Equipe Kolping', xe ? (x.cargo || '') + (x.empresa ? ' · ' + x.empresa : '') + (x.cnpj ? ' · CNPJ ' + ui.formatarCNPJ(x.cnpj) : '') : x.funcao, x.celular, x.lgpd_em ? 'LGPD aceita' : ''].filter(Boolean).join(' · ') : '';
           return '<div class="pendente" data-id="' + esc(p.id) + '">' + avatarHTML(p) +
             '<div class="pendente-txt"><b>' + esc(p.nome || '(sem nome)') + '</b><small>' + esc(p.email) + ' · cadastrou-se em ' + esc(dataHora(p.criado_em)) + ' · ' +
-            (p.email_confirmado ? 'e-mail confirmado' : '<span class="alerta-txt">e-mail ainda não confirmado</span>') + '</small></div>' +
+            (p.email_confirmado ? 'e-mail confirmado' : '<span class="alerta-txt">e-mail ainda não confirmado</span>') + '</small>' +
+            (det ? '<small class="pend-det">' + esc(det) + '</small>' : '') + (x.situacao === 'correcao' ? '<small class="alerta-txt">Correção pedida: ' + esc(x.motivo || '') + '</small>' : '') + '</div>' +
             '<div class="pendente-acoes"><label class="sr" for="perf-' + p.id + '">Perfil</label><select class="entrada sel-p" id="perf-' + p.id + '">' +
               '<option value="avaliador">Avaliador</option><option value="admin">Administrador</option>' + (empresasLista.length ? '<option value="empresa">Empresa</option>' : '') + '</select>' +
               '<select class="entrada sel-p oculto" id="emp-' + p.id + '" aria-label="Empresa"><option value="">Escolha a empresa…</option>' +
                 empresasLista.filter(function (e) { return e.ativa; }).map(function (e) { return '<option value="' + e.id + '">' + esc(e.nome_fantasia) + '</option>'; }).join('') + '</select>' +
-              '<button type="button" class="btn btn-p btn-perigo" data-recusar>Recusar</button><button type="button" class="btn btn-ok btn-p" data-aprovar>Aprovar</button></div></div>';
+              '<button type="button" class="btn btn-p btn-perigo" data-recusar>Recusar</button>' + (x.tipo ? '<button type="button" class="btn btn-p btn-alerta" data-corrigir>Pedir correção</button>' : '') + '<button type="button" class="btn btn-ok btn-p" data-aprovar>Aprovar</button></div></div>';
         }).join('') + '</section>';
       bp.querySelectorAll('.pendente').forEach(function (linha) {
         var id = linha.getAttribute('data-id');
         var selP = linha.querySelector('#perf-' + id), selE = linha.querySelector('#emp-' + id);
         selP.addEventListener('change', function () { selE.classList.toggle('oculto', selP.value !== 'empresa'); });
+        var xx = extra[id] || {};   // 4.33.3 · já vem escolhido pelo que a pessoa informou (empresa ligada pelo CNPJ)
+        if (xx.tipo === 'empresa' && empresasLista.length) {
+          selP.value = 'empresa'; selE.classList.remove('oculto');
+          var achou = empresasLista.filter(function (e) { return e.ativa && xx.cnpj && ui.soNumeros(e.cnpj) === xx.cnpj; })[0];
+          if (achou) selE.value = achou.id;
+          else linha.querySelector('.pendente-txt').insertAdjacentHTML('beforeend', '<small class="alerta-txt">Nenhuma empresa cadastrada com este CNPJ · cadastre a empresa antes de aprovar</small>');
+        }
+        var bcor = linha.querySelector('[data-corrigir]');
+        if (bcor) bcor.addEventListener('click', async function (ev) {
+          var btn = ev.currentTarget, mot = await pedirMotivo('Pedir correção do cadastro', 'A pessoa verá o motivo ao entrar e poderá corrigir os dados.', 'Pedir correção', 'alerta');
+          if (!mot) return;
+          ui.executar(btn, 'Enviando…', async function () {
+            try { var rc = await window.CF.sb.rpc('cadastro_pedir_correcao', { p_id: id, p_motivo: mot }); if (rc.error) throw rc.error;
+              ui.toast('Correção pedida.', 'ok'); await avisar(id, 'correcao', mot); await carregarExtra(); await recarregar(); } catch (x2) { erro(x2); }
+          });
+        });
         linha.querySelector('[data-aprovar]').addEventListener('click', function (ev) {
           var perfil = selP.value, emp = selE.value || null;
           if (perfil === 'empresa' && !emp) { ui.toast('Escolha a empresa que esta pessoa representa.', 'erro'); return; }
           ui.executar(ev.currentTarget, 'Aprovando…', async function () {
             try {
               await dados.pessoas.atualizar(id, { aprovado: true, perfil: perfil, empresa_id: perfil === 'empresa' ? emp : null });
-              ui.toast('Acesso liberado.', 'ok'); await recarregar();
+              ui.toast('Acesso liberado.', 'ok'); await avisar(id, 'liberado'); await recarregar();
             } catch (x) { erro(x); }
           });
         });
         linha.querySelector('[data-recusar]').addEventListener('click', async function (ev) {
           var btn = ev.currentTarget;
-          if (!(await ui.confirmar('Recusar este cadastro?', 'A pessoa não terá acesso ao sistema. Você pode reativar depois, se precisar.', 'Recusar', 'Cancelar'))) return;
+          var mot = await pedirMotivo('Recusar este cadastro?', 'A pessoa não terá acesso ao sistema. Você pode reativar depois, se precisar.', 'Recusar', 'perigo');
+          if (!mot) return;
           ui.executar(btn, 'Recusando…', async function () {
-            try { await dados.pessoas.atualizar(id, { ativo: false }); ui.toast('Cadastro recusado.', 'ok'); await recarregar(); }
+            try { await dados.pessoas.atualizar(id, { ativo: false }); try { await window.CF.sb.rpc('cadastro_registrar_motivo', { p_id: id, p_situacao: 'recusado', p_motivo: mot }); } catch (e3) { /* sem SQL 43 */ }
+              ui.toast('Cadastro recusado.', 'ok'); await avisar(id, 'recusa', mot); await recarregar(); }
             catch (x) { erro(x); }
           });
         });
